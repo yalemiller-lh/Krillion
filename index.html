@@ -182,10 +182,35 @@ window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer
 .ks-qkey { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium); }
 .ks-qk.is-bad, .ks-qv.is-bad { color: var(--color-bad); }
 .ks-qk.is-good, .ks-qv.is-good { color: var(--color-ok); }
-.ks-qgrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; min-height: 96px; }
+.ks-qgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 8px; min-height: 96px; }
 .ks-qcol { display: grid; gap: 2px; justify-items: center; padding: 10px 4px 12px; border-radius: var(--cds-radius); background: color-mix(in oklab, var(--color-fg) 4%, transparent); min-width: 0; }
 .ks-qh { font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium); color: var(--cds-text-secondary); margin-bottom: 4px; }
 .ks-qv { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); font-variant-numeric: tabular-nums; }
+/* ---------- phones and narrow windows ---------- */
+@media (max-width: 640px) {
+  .ks { gap: var(--cds-gap-lg); }
+  .ks-main, .ks-pair, .ks-col { gap: var(--cds-gap-lg); }
+  .ks-card { padding: 14px; gap: var(--cds-gap-sm); }
+  .ks-title { font-size: 26px; }
+  .ks-lede { font-size: var(--cds-font-size-body); }
+  .ks-card h2 { font-size: 16px; }
+  .ks-table th, .ks-table td { padding: 6px 8px; }
+  /* wide tables scroll sideways inside their card, with the first column pinned */
+  .ks-scroll .ks-table th:first-child, .ks-scroll .ks-table td:first-child,
+  .ks-rank th:nth-child(1), .ks-rank td:nth-child(1), .ks-rank th:nth-child(2), .ks-rank td:nth-child(2) {
+    position: sticky; z-index: 1; background: var(--color-panel);
+  }
+  .ks-scroll .ks-table th:first-child, .ks-scroll .ks-table td:first-child, .ks-rank th:nth-child(1), .ks-rank td:nth-child(1) { left: 0; }
+  .ks-rank { font-size: var(--cds-font-size-body); min-width: 500px; }
+  .ks-rank th:nth-child(1) { width: 1.8em; }
+  .ks-rank th:nth-child(2), .ks-rank td:nth-child(2) { left: 1.8em; }
+  .ks-rank th:nth-child(2) { width: 7.5em; }
+  .ks-rank td { padding: 10px 4px; }
+  .ks-rank .ks-pick { font-size: var(--cds-font-size-body); gap: 8px; }
+  .ks-qv { font-size: var(--cds-font-size-body); }
+  .ks-vgrid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)); gap: var(--cds-gap-md); }
+  .ks-row { white-space: normal; word-break: break-all; }
+}
 details.ks-card { display: block; }
 .ks-details > summary { cursor: pointer; font-weight: var(--cds-font-weight-medium); font-size: var(--cds-font-size-heading); }
 .ks-details[open] > summary { margin-bottom: var(--cds-gap-md); }
@@ -195,8 +220,6 @@ details.ks-card { display: block; }
 <div class="ks">
   <header class="ks-head" id="summary">
     <h1 class="ks-title">Krillion Scoreboard</h1>
-    <p class="ks-lede"><b class="dash-skeleton" data-draw="leader" data-source="standings" data-field="person" data-row="0">—</b> has the best average score, <b class="dash-skeleton" data-draw="leader-avg" data-source="standings" data-field="avg" data-row="0">—</b>, and had the top score on <b class="dash-skeleton" data-draw="leader-wins" data-source="standings" data-field="wins" data-row="0">—</b> of the <b class="dash-skeleton" data-draw="contested" data-source="contested">—</b> days when at least two people played.</p>
-    <p class="ks-sub">Krillion #76 to #141 (Sep 29 to Dec 3, 2026), from a screen recording of the group chat.</p>
   </header>
 
   <div class="ks-main">
@@ -484,13 +507,6 @@ dash.calc('standings', {
   },
 });
 
-dash.calc('contested', {
-  title: 'Days with two or more players',
-  description: 'Puzzles where at least two people posted a score.',
-  inputs: ['scores'],
-  fn: (scores) => d3.rollups(scores.filter((r) => r.score != null), (v) => v.length, (r) => r.puzzle_number).filter(([, n]) => n >= 2).length,
-});
-
 dash.calc('trend', {
   title: 'Scores by day',
   description: "Each player's score per day, with their average over the last 7 puzzles (avg7, given once at least 3 of their scores fall in that window) and their total average so far (run_avg, the mean of every score up to and including that day).",
@@ -641,10 +657,6 @@ const ksLede = (name, id, pick) => dash.draw(name, (el) => {
   const empty = d.data == null || (Array.isArray(d.data) && !d.data.length);
   el.textContent = d.status === 'ok' && !empty ? pick(d.data) : '—';
 });
-ksLede('leader', 'standings', (rows) => rows[0].person);
-ksLede('leader-avg', 'standings', (rows) => (rows[0].avg == null ? '—' : rows[0].avg.toFixed(1)));
-ksLede('leader-wins', 'standings', (rows) => String(rows[0].wins ?? '—'));
-ksLede('contested', 'contested', (n) => String(n));
 
 dash.draw('rank-body', (el) => {
   const d = dash.data('standings');
@@ -912,7 +924,7 @@ dash.draw('v-chart', (el) => {
   const maxK = d3.max(v.data, (o) => d3.max(d3.range(1, 8), (k) => (o[`k${k}`] > 0 ? k : 0))) || 7;
   const ks = d3.range(1, maxK + 1);
   const maxShare = d3.max(v.data, (o) => d3.max(ks, (k) => o[`k${k}`] / o.days)) || 1;
-  const W = Math.max(150, el.clientWidth || 200);
+  const W = Math.max(120, el.clientWidth || 200);
   const H = 124;
   const TOP = 16;
   const BOT = 18;
