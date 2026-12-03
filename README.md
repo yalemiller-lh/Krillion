@@ -19,7 +19,7 @@ Daily Krillion scores from our group chat, from puzzle #76 (Sep 29) to #141 (Dec
 - Read from a screen recording of the group chat on Dec 3, 2026, and checked by eye against the video.
 - Only posts starting with "Krillion #" count. Other games in the chat (Noillirk, DailyOrbs, Connections, Spelling Bee) are left out.
 - Nobody posted from Sep 30 to Oct 3 (#77 to #80). The recording starts partway through Sep 29, so #76 may be incomplete.
-- #141: Max hadn't posted yet, and Yale's score was added by hand.
+- #141: Yale's and Max's scores were added by hand after the recording.
 - Max typed his #131 score, so it has no emoji row.
 - Two joke posts (Uzair's #101 and Audrey's #111) are left out. Both also posted a real score that day.
 
