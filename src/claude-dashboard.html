@@ -126,6 +126,7 @@
 .ks-schart { position: relative; min-height: 172px; }
 .ks-schart svg { display: block; max-width: 100%; }
 .ks-halo text { paint-order: stroke; stroke: var(--color-panel); stroke-width: 4px; stroke-linejoin: round; }
+.ks-qsgrid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)); }
 /* ---------- phones and narrow windows ---------- */
 @media (max-width: 640px) {
   .ks { gap: var(--cds-gap-lg); }
@@ -321,6 +322,42 @@ details.ks-card { display: block; }
         <figcaption><span class="ks-dot"></span>Yale</figcaption>
         <p class="ks-vstat">Usual: <b data-draw="s-usual" data-source="q1_effect" data-field="overall" data-where="person=Yale">—</b></p>
         <div class="ks-schart dash-skeleton" data-draw="snowball-chart" data-source="q1_effect" data-where="person=Yale"></div>
+      </figure>
+    </div>
+  </section>
+
+  <section class="ks-card" id="question-scores">
+    <h2>Which question decides the day?</h2>
+    <p class="ks-lede ks-small">Question <b class="dash-skeleton" data-draw="qs-q" data-source="question_score_ends" data-field="question" data-row="0">—</b> matters most: the average score was <b class="dash-skeleton" data-draw="qs-good" data-source="question_score_ends" data-field="good_avg" data-row="0">—</b> on days it went squid or better and <b class="dash-skeleton" data-draw="qs-miss" data-source="question_score_ends" data-field="miss_avg" data-row="0">—</b> when it was a bubble or blank.</p>
+    <p class="ks-hint">Bars show the average total score, by how that question went. The line is the average score across every day.</p>
+    <div class="ks-sgrid ks-qsgrid">
+      <figure class="ks-scard" data-q="1">
+        <figcaption>Question 1</figcaption>
+        <div class="ks-schart dash-skeleton" data-draw="qscore-chart" data-source="question_scores" data-where="question=1"></div>
+      </figure>
+      <figure class="ks-scard" data-q="2">
+        <figcaption>Question 2</figcaption>
+        <div class="ks-schart dash-skeleton" data-draw="qscore-chart" data-source="question_scores" data-where="question=2"></div>
+      </figure>
+      <figure class="ks-scard" data-q="3">
+        <figcaption>Question 3</figcaption>
+        <div class="ks-schart dash-skeleton" data-draw="qscore-chart" data-source="question_scores" data-where="question=3"></div>
+      </figure>
+      <figure class="ks-scard" data-q="4">
+        <figcaption>Question 4</figcaption>
+        <div class="ks-schart dash-skeleton" data-draw="qscore-chart" data-source="question_scores" data-where="question=4"></div>
+      </figure>
+      <figure class="ks-scard" data-q="5">
+        <figcaption>Question 5</figcaption>
+        <div class="ks-schart dash-skeleton" data-draw="qscore-chart" data-source="question_scores" data-where="question=5"></div>
+      </figure>
+      <figure class="ks-scard" data-q="6">
+        <figcaption>Question 6</figcaption>
+        <div class="ks-schart dash-skeleton" data-draw="qscore-chart" data-source="question_scores" data-where="question=6"></div>
+      </figure>
+      <figure class="ks-scard" data-q="7">
+        <figcaption>Question 7</figcaption>
+        <div class="ks-schart dash-skeleton" data-draw="qscore-chart" data-source="question_scores" data-where="question=7"></div>
       </figure>
     </div>
   </section>
@@ -1194,6 +1231,49 @@ dash.calc('q1_effect', {
   },
 });
 
+dash.calc('question_scores', {
+  title: 'Average score by how each question went',
+  description: "For each question (1 to 7), across every player and day: the average total score on days that question was squid or better (🦑, 🏮 or 🌟), fish (🐟), or bubbles or blank (🫧 or ⬛), with the number of scores in each group, the gap between squid-or-better and bubbles-or-blank days, and the average score across all days. Scores typed without an emoji row are left out.",
+  inputs: ['scores'],
+  fn: (scores) => {
+    const good = new Set(['🦑', '🏮', '🌟']);
+    const miss = new Set(['🫧', '⬛']);
+    const rows = scores.filter((r) => r.score != null && r.emojis);
+    const overall = Math.round(d3.mean(rows, (r) => r.score) * 10) / 10;
+    const avg = (v) => (v.length ? Math.round(d3.mean(v) * 10) / 10 : null);
+    return d3.range(1, 8).map((q) => {
+      const g = { good: [], fish: [], miss: [] };
+      for (const r of rows) {
+        const e = Array.from(r.emojis.replace(/️/g, ''))[q - 1];
+        if (good.has(e)) g.good.push(r.score);
+        else if (e === '🐟') g.fish.push(r.score);
+        else if (miss.has(e)) g.miss.push(r.score);
+      }
+      const row = {
+        question: q,
+        good_avg: avg(g.good), good_n: g.good.length,
+        fish_avg: avg(g.fish), fish_n: g.fish.length,
+        miss_avg: avg(g.miss), miss_n: g.miss.length,
+        overall,
+      };
+      row.gap = row.good_avg != null && row.miss_avg != null ? Math.round((row.good_avg - row.miss_avg) * 10) / 10 : null;
+      return row;
+    });
+  },
+});
+
+dash.calc('question_score_ends', {
+  title: 'The question that matters most',
+  description: 'The question with the biggest gap in average score between days it went squid or better and days it was a bubble or blank.',
+  inputs: ['question_scores'],
+  fn: (question_scores) => {
+    const q = question_scores.filter((r) => r.gap != null);
+    if (!q.length) return [];
+    const top = q.reduce((a, b) => (b.gap > a.gap ? b : a));
+    return [{ question: top.question, good_avg: top.good_avg, miss_avg: top.miss_avg, gap: top.gap }];
+  },
+});
+
 dash.calc('weekday_players', {
   title: "Each player's best and worst day of the week",
   description: "For players with at least 20 scores: their average score on each day of the week (by the puzzle's date), and the days with their highest and lowest average.",
@@ -1609,6 +1689,80 @@ dash.draw('snowball-chart', (el) => {
     svg.append('rect').attr('x', x(g.key)).attr('y', 0).attr('width', x.bandwidth()).attr('height', H).style('fill', 'transparent')
       .on('pointerenter', () => {
         tip.textContent = `After ${g.name} on Q1: ${v.toFixed(1)}% squid or better on Q2–Q7, over ${n} day${n === 1 ? '' : 's'}`;
+        tip.hidden = false;
+        const tw = tip.offsetWidth;
+        tip.style.left = `${Math.max(0, Math.min(W - tw, cx - tw / 2))}px`;
+        tip.style.top = `${Math.max(0, top - 52)}px`;
+      })
+      .on('pointerleave', () => { tip.hidden = true; });
+  }
+  svg.append('line').attr('x1', 0).attr('x2', W).attr('y1', base).attr('y2', base).style('stroke', 'var(--cds-chart-axis)').attr('stroke-width', 1);
+  el.append(tip);
+});
+
+const ksQsText = (name, pick) => dash.draw(name, (el) => {
+  const d = dash.data('question_score_ends');
+  el.classList.toggle('dash-skeleton', d.status === 'loading');
+  el.textContent = d.status === 'ok' && d.data.length ? pick(d.data[0]) : '—';
+});
+ksQsText('qs-q', (r) => String(r.question));
+ksQsText('qs-good', (r) => r.good_avg.toFixed(1));
+ksQsText('qs-miss', (r) => r.miss_avg.toFixed(1));
+
+dash.draw('qscore-chart', (el) => {
+  const d = dash.data('question_scores');
+  el.classList.toggle('dash-skeleton', d.status === 'loading');
+  el.replaceChildren();
+  if (d.status !== 'ok') { ksFail(el, d, 'This chart didn’t load.'); return; }
+  const card = el.closest('[data-q]');
+  const q = card ? Number(card.getAttribute('data-q')) : null;
+  const row = d.data.find((r) => r.question === q);
+  if (!row) return;
+  const groups = [
+    { key: 'good', label: '🦑🏮🌟', name: 'squid or better', color: 'var(--color-ok)' },
+    { key: 'fish', label: '🐟', name: 'fish', color: 'var(--cds-chart-muted)' },
+    { key: 'miss', label: '🫧⬛', name: 'bubbles or blank', color: 'var(--color-bad)' },
+  ];
+  const W = Math.max(130, el.clientWidth || 180);
+  const H = 172;
+  const TOP = 18;
+  const BOT = 42;
+  const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('viewBox', `0 0 ${W} ${H}`)
+    .attr('role', 'img')
+    .attr('aria-label', `Question ${q}: average total score by how it went. `
+      + groups.map((g) => `${g.name}: ${row[`${g.key}_avg`] == null ? 'no scores' : `${row[`${g.key}_avg`]} over ${row[`${g.key}_n`]} scores`}`).join('; ')
+      + `. Overall average ${row.overall}.`);
+  const x = d3.scaleBand().domain(groups.map((g) => g.key)).range([0, W]).paddingInner(0.3).paddingOuter(0.15);
+  const y = d3.scaleLinear().domain([0, 600]).range([H - BOT, TOP]);
+  const bw = Math.min(30, x.bandwidth());
+  const base = y(0);
+  if (row.overall != null) {
+    svg.append('line').attr('x1', 0).attr('x2', W).attr('y1', y(row.overall)).attr('y2', y(row.overall))
+      .style('stroke', 'var(--color-fg)').attr('stroke-width', 1.5).style('opacity', 0.75);
+  }
+  const gBars = svg.append('g');
+  const gT = svg.append('g').attr('class', 'ks-axis ks-halo');
+  const tip = document.createElement('div');
+  tip.className = 'ks-tip';
+  tip.hidden = true;
+  tip.style.minWidth = '0';
+  for (const g of groups) {
+    const v = row[`${g.key}_avg`];
+    const n = row[`${g.key}_n`];
+    const cx = x(g.key) + x.bandwidth() / 2;
+    gT.append('text').attr('x', cx).attr('y', H - BOT + 17).attr('text-anchor', 'middle').text(g.label);
+    gT.append('text').attr('x', cx).attr('y', H - BOT + 33).attr('text-anchor', 'middle').text(String(n));
+    if (v == null) continue;
+    const top = y(v);
+    const x0 = cx - bw / 2;
+    const rr = Math.min(4, base - top, bw / 2);
+    gBars.append('path')
+      .attr('d', `M${x0},${base}V${top + rr}Q${x0},${top} ${x0 + rr},${top}H${x0 + bw - rr}Q${x0 + bw},${top} ${x0 + bw},${top + rr}V${base}Z`)
+      .style('fill', g.color);
+    gT.append('text').attr('x', cx).attr('y', top - 5).attr('text-anchor', 'middle').text(Math.round(v));
+    svg.append('rect').attr('x', x(g.key)).attr('y', 0).attr('width', x.bandwidth()).attr('height', H).style('fill', 'transparent')
+      .on('pointerenter', () => {
+        tip.textContent = `Q${q} ${g.name}: ${v.toFixed(1)} average score over ${n} scores`;
         tip.hidden = false;
         const tw = tip.offsetWidth;
         tip.style.left = `${Math.max(0, Math.min(W - tw, cx - tw / 2))}px`;
