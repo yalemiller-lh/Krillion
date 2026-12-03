@@ -32,11 +32,13 @@
 
 .ks-dot { display: inline-block; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--sw, var(--cds-chart-muted)); }
 
-.ks-rank { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: var(--cds-font-size-heading); }
-.ks-rank th { font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium); color: var(--cds-text-secondary); text-align: right; vertical-align: bottom; padding: 0 0 8px 12px; line-height: 1.3; }
-.ks-rank th:nth-child(-n+2) { text-align: left; padding-left: 0; }
-.ks-rank td { padding: 12px 0 12px 12px; border-top: 1px solid var(--color-border-line); vertical-align: middle; text-align: right; }
-.ks-rank td:nth-child(-n+2) { text-align: left; padding-left: 0; }
+.ks-rank { width: 100%; border-collapse: collapse; table-layout: fixed; min-width: 560px; font-variant-numeric: tabular-nums; font-size: var(--cds-font-size-heading); }
+.ks-rank th:nth-child(1) { width: 2.2em; }
+.ks-rank th:nth-child(2) { width: 9em; }
+.ks-rank th { font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium); color: var(--cds-text-secondary); text-align: center; vertical-align: bottom; padding: 0 6px 8px; line-height: 1.3; }
+.ks-rank th:nth-child(2) { text-align: left; }
+.ks-rank td { padding: 12px 6px; border-top: 1px solid var(--color-border-line); vertical-align: middle; text-align: center; }
+.ks-rank td:nth-child(2) { text-align: left; }
 .ks-rank td:first-child { width: 1.8em; color: var(--cds-text-secondary); }
 .ks-rank .ks-avg { font-weight: var(--cds-font-weight-medium); }
 .ks-rank .ks-num { color: var(--color-fg); }
@@ -154,7 +156,7 @@ details.ks-card { display: block; }
       <h2>Rankings</h2>
       <div class="ks-rankwrap dash-skeleton">
         <table class="ks-rank" data-source="standings" data-row-key="person">
-          <thead><tr><th data-field="rank">#</th><th data-field="person">Player</th><th data-field="avg">Average</th><th data-field="best">Best</th><th data-field="worst">Worst</th><th data-field="wins">Wins</th><th data-field="streak">Longest streak</th><th data-field="stars"><span aria-hidden="true">🌟</span> 1 in a Krillion</th><th data-field="symmetric">Symmetric days</th></tr></thead>
+          <thead><tr><th data-field="rank">#</th><th data-field="person">Player</th><th data-field="avg">Avg</th><th data-field="best">Best</th><th data-field="worst">Worst</th><th data-field="wins">Wins</th><th data-field="streak">Streak</th><th data-field="stars" aria-label="1 in a Krillion">🌟</th><th data-field="symmetric">Symmetric</th></tr></thead>
           <tbody data-draw="rank-body"></tbody>
         </table>
       </div>
