@@ -30,3 +30,4 @@ Daily Krillion scores from our group chat, from puzzle #76 (Sep 29) to #141 (Dec
 - **Head to head:** how often the row player beat the column player on days both played; ties count as a win for both.
 - **Symmetric day:** the 7-emoji row reads the same forwards and backwards.
 - **Squid or better:** 🦑, 🏮 or 🌟. **Bubbles or blank:** 🫧 or ⬛.
+- **Points per emoji:** 🌟 100, 🏮 85, 🦑 60, 🐟 30, 🤡 15, 🫧 10, ⬛ 0. Worked out from the scores; they add up to every recorded score exactly.
