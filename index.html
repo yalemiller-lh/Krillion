@@ -193,7 +193,10 @@ window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer
 .ks-schart svg { display: block; max-width: 100%; }
 .ks-halo text { paint-order: stroke; stroke: var(--color-panel); stroke-width: 4px; stroke-linejoin: round; }
 .ks-qpchart { position: relative; min-height: 240px; }
-.ks-bschart { position: relative; min-height: 250px; }
+.ks-bschart { position: relative; min-height: 300px; }
+.ks-sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.ks-sw.is-good { background: var(--color-ok); }
+.ks-sw.is-bad { background: var(--color-bad); }
 .ks-bschart svg { display: block; max-width: 100%; }
 .ks-axis-t { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); font-family: var(--font-anthropic-sans); }
 .ks-qpchart svg { display: block; max-width: 100%; }
@@ -366,9 +369,10 @@ details.ks-card { display: block; }
 
   <section class="ks-card" id="snowball">
     <h2>Does a bad start snowball?</h2>
-    <p class="ks-lede ks-small">On days that started with a bubble or blank, the other six questions came out <b class="dash-skeleton" data-draw="bs-all" data-source="bad_start" data-field="change" data-where="person=Everyone">—</b> points compared with usual.</p>
-    <p class="ks-hint">Left (red) means a bad Q1 dragged the rest of the day down. Right (green) means the player bounced back.</p>
-    <div class="ks-bschart dash-skeleton" data-draw="badstart-chart" data-source="bad_start"></div>
+    <p class="ks-lede ks-small">After a good first question, everyone together averaged <b class="dash-skeleton" data-draw="gb-good" data-source="start_effect" data-field="after_good" data-where="person=Everyone">—</b> points on the other six. After a bad one, <b class="dash-skeleton" data-draw="gb-bad" data-source="start_effect" data-field="after_bad" data-where="person=Everyone">—</b>.</p>
+    <div class="ks-qkey"><span class="ks-qk is-good"><span class="ks-sw is-good"></span>Good start: 🦑🏮🌟 on Q1</span><span class="ks-qk is-bad"><span class="ks-sw is-bad"></span>Bad start: 🫧⬛ on Q1</span></div>
+    <p class="ks-hint">Average points on Q2–Q7 (out of 600). A shorter red bar means a bad start dragged the rest of the day down.</p>
+    <div class="ks-bschart dash-skeleton" data-draw="goodbad-chart" data-source="start_effect"></div>
   </section>
 
   <section class="ks-card" id="question-points">
@@ -1208,28 +1212,34 @@ dash.calc('winners', {
   }).sort((a, b) => a.puzzle_number - b.puzzle_number),
 });
 
-dash.calc('bad_start', {
-  title: 'After a bad first question',
-  description: "Points on questions 2–7 on days question 1 was a bubble or blank, compared with the player's usual points on questions 2–7 (change, in points), for each player with at least 20 emoji rows and for everyone together. Points per emoji: 🌟 100, 🏮 85, 🦑 60, 🐟 30, 🤡 15, 🫧 10, ⬛ 0.",
+dash.calc('start_effect', {
+  title: 'After a good or bad first question',
+  description: "Average points on questions 2–7 on days question 1 went squid or better (🦑, 🏮 or 🌟: a good start) and on days it was a bubble or blank (🫧 or ⬛: a bad start), with the number of days of each, for everyone together and each player with at least 20 emoji rows. Points per emoji: 🌟 100, 🏮 85, 🦑 60, 🐟 30, 🤡 15, 🫧 10, ⬛ 0.",
   inputs: ['scores'],
   fn: (scores) => {
     const POINTS = { '🌟': 100, '🏮': 85, '🦑': 60, '🐟': 30, '🤡': 15, '🫧': 10, '⬛': 0 };
+    const good = new Set(['🦑', '🏮', '🌟']);
+    const bad = new Set(['🫧', '⬛']);
     const rows = scores.filter((r) => r.score != null && r.emojis).map((r) => {
       const e = Array.from(r.emojis.replace(/️/g, ''));
       return { person: r.person, q1: e[0], rest: d3.sum(e.slice(1, 7), (x) => POINTS[x] ?? 0) };
     });
     const counts = d3.rollup(rows, (v) => v.length, (r) => r.person);
     const people = Array.from(counts).filter(([, n]) => n >= 20).map(([p]) => p).sort();
-    const usual = new Map(people.map((p) => [p, d3.mean(rows.filter((r) => r.person === p), (r) => r.rest)]));
-    const bad = rows.filter((r) => usual.has(r.person) && (r.q1 === '🫧' || r.q1 === '⬛'));
+    const eligible = rows.filter((r) => people.includes(r.person));
     const r1 = (v) => Math.round(v * 10) / 10;
-    const out = people.map((p) => {
-      const b = bad.filter((r) => r.person === p);
-      const after = b.length ? d3.mean(b, (r) => r.rest) : null;
-      return { person: p, bad_starts: b.length, usual: r1(usual.get(p)), after_bad: after == null ? null : r1(after), change: after == null ? null : r1(after - usual.get(p)) };
-    });
-    const all = bad.length ? r1(d3.mean(bad, (r) => r.rest - usual.get(r.person))) : null;
-    return [{ person: 'Everyone', bad_starts: bad.length, usual: null, after_bad: null, change: all }, ...out];
+    const summarize = (person, mine) => {
+      const g = mine.filter((r) => good.has(r.q1));
+      const b = mine.filter((r) => bad.has(r.q1));
+      return {
+        person,
+        good_starts: g.length,
+        after_good: g.length ? r1(d3.mean(g, (r) => r.rest)) : null,
+        bad_starts: b.length,
+        after_bad: b.length ? r1(d3.mean(b, (r) => r.rest)) : null,
+      };
+    };
+    return [summarize('Everyone', eligible), ...people.map((p) => summarize(p, eligible.filter((r) => r.person === p)))];
   },
 });
 
@@ -1610,83 +1620,77 @@ dash.draw('weekday-players-body', (el) => {
   }));
 });
 
-const ksSigned = (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)}`;
-dash.draw('bs-all', (el) => {
-  const d = dash.data('bad_start');
+const ksGbText = (name, field) => dash.draw(name, (el) => {
+  const d = dash.data('start_effect');
   el.classList.toggle('dash-skeleton', d.status === 'loading');
   const row = d.status === 'ok' ? d.data.find((r) => r.person === 'Everyone') : null;
-  el.textContent = row && row.change != null ? ksSigned(row.change) : '—';
+  el.textContent = row && row[field] != null ? row[field].toFixed(1) : '—';
 });
+ksGbText('gb-good', 'after_good');
+ksGbText('gb-bad', 'after_bad');
 
-dash.draw('badstart-chart', (el) => {
-  const d = dash.data('bad_start');
+dash.draw('goodbad-chart', (el) => {
+  const d = dash.data('start_effect');
   el.classList.toggle('dash-skeleton', d.status === 'loading');
   el.replaceChildren();
   if (d.status !== 'ok') { ksFail(el, d, 'This chart didn’t load.'); return; }
-  const everyone = d.data.find((r) => r.person === 'Everyone');
-  const players = d.data.filter((r) => r.person !== 'Everyone' && r.change != null).sort((a, b) => a.change - b.change);
-  const rows = (everyone && everyone.change != null ? [everyone] : []).concat(players);
+  const rows = d.data;
   if (!rows.length) return;
   const W = Math.max(280, el.clientWidth || 600);
-  const ROW = 40;
-  const TOP = 24;
-  const BOT = 26;
+  const ROW = 56;
+  const BAR = 16;
+  const TOP = 6;
+  const BOT = 24;
   const H = TOP + rows.length * ROW + BOT;
   const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('viewBox', `0 0 ${W} ${H}`)
     .attr('role', 'img')
-    .attr('aria-label', 'Points on questions 2 to 7 after a bubble or blank on question 1, compared with usual: '
-      + rows.map((r) => `${r.person} ${ksSigned(r.change)} over ${r.bad_starts} bad starts`).join('; ') + '.');
-  // left column: names and number of bad starts
+    .attr('aria-label', 'Average points on questions 2 to 7 after a good start and after a bad start: '
+      + rows.map((r) => `${r.person} good ${r.after_good ?? 'none'}, bad ${r.after_bad ?? 'none'}`).join('; ') + '.');
   const names = svg.append('g');
   rows.forEach((r, i) => {
-    const cy = TOP + i * ROW + ROW / 2;
-    names.append('text').attr('class', 'ks-glabel').attr('x', 0).attr('y', cy - 3).text(r.person);
-    names.append('text').attr('class', 'ks-axis-t').attr('x', 0).attr('y', cy + 12).text(`${r.bad_starts} bad start${r.bad_starts === 1 ? '' : 's'}`);
+    names.append('text').attr('class', 'ks-glabel').attr('x', 0).attr('y', TOP + i * ROW + ROW / 2).attr('dy', '0.32em').text(r.person);
   });
-  const ml = Math.ceil(d3.max(names.selectAll('text').nodes(), (n) => n.getComputedTextLength()) || 60) + 18;
-  const mr = 8;
-  const lim = Math.max(20, Math.ceil(d3.max(rows, (r) => Math.abs(r.change)) / 10) * 10 + 10);
-  const x = d3.scaleLinear().domain([-lim, lim]).range([ml, W - mr]);
-  const x0 = x(0);
-  // zero line = usual
-  svg.insert('line', ':first-child').attr('x1', x0).attr('x2', x0).attr('y1', TOP - 6).attr('y2', H - BOT + 4)
-    .style('stroke', 'var(--color-fg)').attr('stroke-width', 1.5).style('opacity', 0.7);
-  svg.append('text').attr('class', 'ks-axis-t').attr('x', x0).attr('y', TOP - 10).attr('text-anchor', 'middle').text('usual');
-  svg.append('text').attr('class', 'ks-axis-t').attr('x', ml).attr('y', H - 6).text('← worse than usual');
-  svg.append('text').attr('class', 'ks-axis-t').attr('x', W - mr).attr('y', H - 6).attr('text-anchor', 'end').text('better than usual →');
+  const ml = Math.ceil(d3.max(names.selectAll('text').nodes(), (n) => n.getComputedTextLength()) || 60) + 16;
+  const mr = 56;
+  const max = d3.max(rows, (r) => Math.max(r.after_good ?? 0, r.after_bad ?? 0)) || 1;
+  const x = d3.scaleLinear().domain([0, Math.ceil(max / 50) * 50]).range([ml, W - mr]);
+  const ticks = x.ticks(W < 520 ? 3 : 6);
+  svg.insert('g', ':first-child').selectAll('line').data(ticks).join('line')
+    .attr('x1', (v) => x(v)).attr('x2', (v) => x(v)).attr('y1', TOP).attr('y2', H - BOT)
+    .style('stroke', 'var(--cds-chart-grid)').attr('stroke-width', 1);
+  svg.append('g').selectAll('text').data(ticks).join('text').attr('class', 'ks-axis-t')
+    .attr('x', (v) => x(v)).attr('y', H - 6).attr('text-anchor', 'middle').text((v) => v);
   const tip = document.createElement('div');
   tip.className = 'ks-tip';
   tip.hidden = true;
   tip.style.minWidth = '0';
-  const gBars = svg.append('g');
   const gT = svg.append('g').attr('class', 'ks-halo');
   rows.forEach((r, i) => {
-    const cy = TOP + i * ROW + ROW / 2;
-    const xv = x(r.change);
-    const left = Math.min(x0, xv);
-    const width = Math.abs(xv - x0);
-    const color = r.change < 0 ? 'var(--color-bad)' : 'var(--color-ok)';
-    gBars.append('rect').attr('x', left).attr('y', cy - 9).attr('width', width).attr('height', 18).attr('rx', 3)
-      .style('fill', color).style('opacity', r.person === 'Everyone' ? 1 : 0.85);
-    const inside = width > 44;
-    gT.append('text').attr('class', 'ks-glabel')
-      .attr('x', r.change < 0 ? (inside ? left + 6 : left - 6) : (inside ? left + width - 6 : left + width + 6))
-      .attr('y', cy).attr('dy', '0.35em')
-      .attr('text-anchor', r.change < 0 ? (inside ? 'start' : 'end') : (inside ? 'end' : 'start'))
-      .style('fill', inside ? '#fff' : 'var(--color-fg)').style('stroke', inside ? 'none' : null)
-      .text(ksSigned(r.change));
-    svg.append('rect').attr('x', 0).attr('y', cy - ROW / 2).attr('width', W).attr('height', ROW).style('fill', 'transparent')
+    const mid = TOP + i * ROW + ROW / 2;
+    const bars = [
+      { v: r.after_good, n: r.good_starts, y: mid - BAR - 2, color: 'var(--color-ok)', label: 'good start' },
+      { v: r.after_bad, n: r.bad_starts, y: mid + 2, color: 'var(--color-bad)', label: 'bad start' },
+    ];
+    for (const b of bars) {
+      if (b.v == null) continue;
+      const wv = Math.max(0, x(b.v) - x(0));
+      svg.append('path')
+        .attr('d', `M${x(0)},${b.y}H${x(0) + wv - 4}Q${x(0) + wv},${b.y} ${x(0) + wv},${b.y + 4}V${b.y + BAR - 4}Q${x(0) + wv},${b.y + BAR} ${x(0) + wv - 4},${b.y + BAR}H${x(0)}Z`)
+        .style('fill', b.color);
+      gT.append('text').attr('class', 'ks-glabel').attr('x', x(0) + wv + 6).attr('y', b.y + BAR / 2).attr('dy', '0.35em').text(Math.round(b.v));
+    }
+    svg.append('rect').attr('x', 0).attr('y', mid - ROW / 2).attr('width', W).attr('height', ROW).style('fill', 'transparent')
       .on('pointerenter', () => {
-        tip.textContent = r.person === 'Everyone'
-          ? `Everyone: ${ksSigned(r.change)} points on Q2–Q7 vs usual, over ${r.bad_starts} bad starts`
-          : `${r.person}: ${r.after_bad.toFixed(0)} points on Q2–Q7 after a bad start vs ${r.usual.toFixed(0)} usual (${ksSigned(r.change)}), over ${r.bad_starts} days`;
+        const fmt = (b) => (b.v == null ? `no ${b.label}s` : `${b.v.toFixed(1)} after a ${b.label} (${b.n} day${b.n === 1 ? '' : 's'})`);
+        tip.textContent = `${r.person}: ${fmt(bars[0])}; ${fmt(bars[1])}`;
         tip.hidden = false;
         const tw = tip.offsetWidth;
-        tip.style.left = `${Math.max(0, Math.min(W - tw, x0 - tw / 2))}px`;
-        tip.style.top = `${cy + 14}px`;
+        tip.style.left = `${Math.max(0, Math.min(W - tw, ml))}px`;
+        tip.style.top = `${mid + ROW / 2 - 4}px`;
       })
       .on('pointerleave', () => { tip.hidden = true; });
   });
+  svg.append('line').attr('x1', x(0)).attr('x2', x(0)).attr('y1', TOP).attr('y2', H - BOT).style('stroke', 'var(--cds-chart-axis)').attr('stroke-width', 1);
   el.append(tip);
 });
 
