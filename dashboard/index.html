@@ -1,0 +1,1467 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+.ks { display: grid; gap: var(--cds-gap-xl); font-family: var(--font-anthropic-sans); color: var(--color-fg); }
+.ks-head { display: grid; gap: var(--cds-gap-sm); max-width: 68ch; }
+.ks-title { margin: 0; font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); line-height: 1.15; text-wrap: balance; }
+.ks-lede { margin: 0; font-size: var(--cds-font-size-heading); line-height: 1.45; text-wrap: pretty; }
+.ks-lede b { font-weight: var(--cds-font-weight-medium); }
+.ks-sub { margin: 0; color: var(--color-fg-muted); }
+.ks-card { min-width: 0; display: grid; gap: var(--cds-gap-md); align-content: start; background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); }
+.ks-card h2 { margin: 0; font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); text-wrap: balance; }
+.ks-note { margin: 0; color: var(--color-fg-muted); max-width: 68ch; }
+.ks-err { margin: 0; color: var(--color-fg-muted); }
+.ks-muted { color: var(--color-fg-muted); }
+
+/* main row: chart takes the room, rankings sit beside it and wrap below when narrow */
+.ks-main { display: flex; flex-wrap: wrap; gap: var(--cds-gap-xl); align-items: stretch; }
+.ks-main > #daily-winners { flex: 1 1 360px; }
+.ks-main > #rankings { flex: 2 1 560px; }
+
+.ks-bar { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); align-items: center; justify-content: space-between; }
+.ks-seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--color-border-line); border-radius: 18px; padding: 2px; }
+.ks-seg button { border: 0; background: transparent; color: var(--cds-text-secondary); font: inherit; font-size: var(--cds-font-size-caption); padding: 4px 12px; border-radius: 999px; cursor: pointer; }
+.ks-seg button[aria-pressed="true"] { background: var(--color-fg); color: var(--color-bg); }
+.ks-seg button:focus-visible, .ks-pick:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; }
+.ks-hint { font-size: var(--cds-font-size-caption); color: var(--cds-text-secondary); }
+
+.ks-chart { position: relative; min-height: 320px; }
+.ks-chart svg { display: block; max-width: 100%; }
+.ks-axis text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); font-family: var(--font-anthropic-sans); }
+.ks-glabel { fill: var(--color-fg); font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium); font-family: var(--font-anthropic-sans); }
+
+.ks-dot { display: inline-block; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--sw, var(--cds-chart-muted)); }
+
+.ks-rank { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: var(--cds-font-size-heading); }
+.ks-rank th { font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium); color: var(--cds-text-secondary); text-align: right; vertical-align: bottom; padding: 0 0 8px 12px; line-height: 1.3; }
+.ks-rank th:nth-child(-n+2) { text-align: left; padding-left: 0; }
+.ks-rank td { padding: 12px 0 12px 12px; border-top: 1px solid var(--color-border-line); vertical-align: middle; text-align: right; }
+.ks-rank td:nth-child(-n+2) { text-align: left; padding-left: 0; }
+.ks-rank td:first-child { width: 1.8em; color: var(--cds-text-secondary); }
+.ks-rank .ks-avg { font-weight: var(--cds-font-weight-medium); }
+.ks-rank .ks-num { color: var(--color-fg); }
+.ks-rank .ks-pick { font-size: var(--cds-font-size-heading); }
+.ks-rankwrap { overflow-x: auto; min-width: 0; }
+.ks-defs { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; font-size: var(--cds-font-size-caption); color: var(--cds-text-secondary); }
+.ks-defs dt { font-weight: var(--cds-font-weight-medium); color: var(--color-fg); }
+.ks-defs dd { margin: 0; }
+.ks-pick { display: inline-flex; align-items: center; gap: 10px; border: 0; padding: 2px 6px 2px 0; background: transparent; color: var(--color-fg); font: inherit; text-align: left; cursor: pointer; border-radius: 6px; }
+.ks-pick small { display: block; color: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); }
+.ks-rank tr[aria-current="true"] .ks-pick { font-weight: var(--cds-font-weight-medium); }
+.ks-rank tr.is-dim td { opacity: .55; }
+.ks-rankwrap { min-height: 12em; }
+
+.ks-tip { position: absolute; z-index: 5; pointer-events: none; min-width: 190px; max-width: 280px; padding: 8px 10px; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); border-radius: var(--cds-radius); box-shadow: var(--cds-shadow-popover); font-size: var(--cds-font-size-caption); line-height: 1.45; color: var(--color-fg); }
+.ks-tip-h { color: var(--cds-text-secondary); margin-bottom: 4px; }
+.ks-tip-r { display: grid; grid-template-columns: auto 1fr auto; gap: 0 8px; align-items: center; white-space: nowrap; }
+.ks-tip-r b { font-weight: var(--cds-font-weight-medium); font-variant-numeric: tabular-nums; text-align: right; }
+.ks-tip-e { grid-column: 2 / 4; letter-spacing: 1px; margin-bottom: 2px; }
+.ks-tip-s { display: flex; justify-content: space-between; gap: 12px; white-space: nowrap; }
+.ks-tip-s b { font-weight: var(--cds-font-weight-medium); font-variant-numeric: tabular-nums; }
+.ks-tip-s.is-last { padding-bottom: 4px; margin-bottom: 4px; border-bottom: 1px solid var(--cds-border); }
+
+.ks-scroll { overflow-x: auto; min-width: 0; min-height: 3em; }
+.ks-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.ks-table th, .ks-table td { padding: 7px 10px; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--color-border-line); }
+.ks-table th:first-child, .ks-table td:first-child { padding-left: 0; }
+.ks-table thead th { font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium); color: var(--cds-text-secondary); }
+.ks-table tbody tr:last-child td { border-bottom: 0; }
+.ks-table td b { font-weight: var(--cds-font-weight-medium); display: inline-block; min-width: 3ch; }
+.ks-table .ks-e { letter-spacing: 1px; }
+.ks-vgrid { display: grid; gap: var(--cds-gap-lg); grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); }
+.ks-vcard { margin: 0; min-width: 0; display: grid; gap: 6px; align-content: start; padding-top: var(--cds-pad-md); border-top: 1px solid var(--color-border-line); }
+.ks-vcard figcaption { display: flex; align-items: center; gap: 8px; font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); }
+.ks-vstat { margin: 0; color: var(--cds-text-secondary); }
+.ks-vstat b { color: var(--color-fg); font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); }
+.ks-vchart { position: relative; min-height: 124px; }
+.ks-vchart svg { display: block; max-width: 100%; }
+.ks-vline { margin: 0; font-size: var(--cds-font-size-caption); color: var(--cds-text-secondary); }
+.ks-vline b { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
+.ks-vline > span[data-draw] { display: block; margin-top: 2px; }
+.ks-row { color: var(--color-fg); font-size: var(--cds-font-size-body); letter-spacing: 1px; white-space: nowrap; }
+.ks-pair { display: grid; gap: var(--cds-gap-xl); grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
+.ks-lede.ks-small { font-size: var(--cds-font-size-body); line-height: 1.5; }
+.ks-table.ks-nums th:not(:first-child), .ks-table.ks-nums td:not(:first-child) { text-align: right; }
+.ks-table .ks-key-col { font-weight: var(--cds-font-weight-medium); }
+.ks-table td.ks-win { font-weight: var(--cds-font-weight-medium); }
+.ks-table td:first-child > .ks-dot { margin-right: 8px; }
+.ks-emo { display: block; font-size: 17px; line-height: 1.25; }
+.ks-wchart { position: relative; min-height: 210px; }
+.ks-swchart { position: relative; min-height: 220px; }
+.ks-wchart svg, .ks-swchart svg { display: block; max-width: 100%; }
+.ks-keys { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm) var(--cds-gap-md); margin: 0; padding: 0; list-style: none; }
+.ks-lgd { display: inline-flex; align-items: center; gap: 6px; font-size: var(--cds-font-size-caption); color: var(--cds-text-secondary); }
+.ks-sw-none { display: inline-block; width: 12px; height: 12px; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--color-border-line); }
+.ks-calrow { display: flex; flex-wrap: wrap; gap: var(--cds-gap-xl); align-items: flex-start; }
+.ks-calwrap { display: grid; gap: 6px; flex: 0 1 auto; min-width: 0; }
+.ks-calhead, .ks-cal { display: grid; grid-template-columns: 52px repeat(7, minmax(0, 42px)); gap: 5px; }
+.ks-calhead span { text-align: center; font-size: var(--cds-font-size-caption); color: var(--cds-text-secondary); }
+.ks-cal { position: relative; min-height: 200px; align-items: center; align-content: start; }
+.ks-wk { font-size: var(--cds-font-size-caption); color: var(--cds-text-secondary); white-space: nowrap; }
+.ks-day { aspect-ratio: 1; border-radius: 4px; }
+.ks-day.is-none { box-shadow: inset 0 0 0 1px var(--color-border-line); }
+.ks-day.is-out { visibility: hidden; }
+.ks-day:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; }
+.ks-streaks { flex: 1 1 280px; display: grid; gap: 8px; align-content: start; min-width: 0; }
+.ks-streaks h3 { margin: 0; font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); }
+.ks-streakwrap { overflow-x: auto; min-height: 3em; }
+.ks-h3 { margin: var(--cds-gap-sm) 0 0; font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); }
+.ks-table.ks-wp th:nth-child(2), .ks-table.ks-wp td:nth-child(2), .ks-table.ks-wp th:nth-child(4), .ks-table.ks-wp td:nth-child(4) { text-align: left; padding-left: 16px; }
+.ks-table.ks-pairs th:first-child, .ks-table.ks-pairs td:first-child { width: 2em; color: var(--cds-text-secondary); }
+.ks-table.ks-pairs th:nth-child(2), .ks-table.ks-pairs td:nth-child(2) { text-align: left; }
+.ks-table.ks-pairs td:nth-child(2) .ks-dot:last-of-type { margin: 0 10px 0 -3px; box-shadow: 0 0 0 2px var(--color-panel); }
+.ks-qt td { vertical-align: middle; }
+.ks-qbar { display: flex; align-items: center; gap: 10px; min-width: 150px; }
+.ks-qtrack { flex: 1 1 auto; height: 8px; border-radius: 4px; background: var(--cds-chart-grid); overflow: hidden; }
+.ks-qfill { display: block; height: 100%; border-radius: 4px; }
+.ks-qfill.is-bad { background: var(--color-bad); }
+.ks-qfill.is-good { background: var(--color-ok); }
+.ks-qval { flex: none; width: 3.2em; text-align: right; font-variant-numeric: tabular-nums; font-weight: var(--cds-font-weight-medium); }
+.ks-col { display: grid; gap: var(--cds-gap-xl); align-content: start; min-width: 0; }
+details.ks-card { display: block; }
+.ks-details > summary { cursor: pointer; font-weight: var(--cds-font-weight-medium); font-size: var(--cds-font-size-heading); }
+.ks-details[open] > summary { margin-bottom: var(--cds-gap-md); }
+.ks-details ul { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; max-width: 72ch; }
+</style>
+
+<div class="ks">
+  <header class="ks-head" id="summary">
+    <h1 class="ks-title">Krillion Scoreboard</h1>
+    <p class="ks-lede"><b class="dash-skeleton" data-draw="leader" data-source="standings" data-field="person" data-row="0">—</b> has the best average score, <b class="dash-skeleton" data-draw="leader-avg" data-source="standings" data-field="avg" data-row="0">—</b>, and had the top score on <b class="dash-skeleton" data-draw="leader-wins" data-source="standings" data-field="wins" data-row="0">—</b> of the <b class="dash-skeleton" data-draw="contested" data-source="contested">—</b> days when at least two people played.</p>
+    <p class="ks-sub">Krillion #76 to #141 (Sep 29 to Dec 3, 2026), from a screen recording of the group chat.</p>
+  </header>
+
+  <div class="ks-main">
+    <section class="ks-card" id="daily-winners">
+      <h2>Top score each day</h2>
+      <p class="ks-note">Each square is one puzzle, colored by who had the top score. Split squares are ties. Hover for everyone's scores, or click a name in the rankings to pick out their wins.</p>
+      <div class="ks-calrow">
+        <div class="ks-calwrap" data-source="winners">
+          <ul class="ks-keys" aria-label="Key">
+            <li class="ks-lgd"><span class="ks-dot" data-person="Audrey"></span>Audrey</li>
+            <li class="ks-lgd"><span class="ks-dot" data-person="Max"></span>Max</li>
+            <li class="ks-lgd"><span class="ks-dot" data-person="Ranjan"></span>Ranjan</li>
+            <li class="ks-lgd"><span class="ks-dot" data-person="Yale"></span>Yale</li>
+            <li class="ks-lgd"><span class="ks-dot"></span>Only one person posted</li>
+            <li class="ks-lgd"><span class="ks-sw-none"></span>Nobody posted</li>
+          </ul>
+          <div class="ks-calhead" aria-hidden="true"><span></span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+          <div class="ks-cal dash-skeleton" data-draw="calendar"></div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="ks-card" id="rankings">
+      <h2>Rankings</h2>
+      <div class="ks-rankwrap dash-skeleton">
+        <table class="ks-rank" data-source="standings" data-row-key="person">
+          <thead><tr><th data-field="rank">#</th><th data-field="person">Player</th><th data-field="avg">Average</th><th data-field="best">Best</th><th data-field="worst">Worst</th><th data-field="wins">Wins</th><th data-field="streak">Longest streak</th><th data-field="stars"><span aria-hidden="true">🌟</span> 1 in a Krillion</th><th data-field="symmetric">Symmetric days</th></tr></thead>
+          <tbody data-draw="rank-body"></tbody>
+        </table>
+      </div>
+    </aside>
+  </div>
+
+  <section class="ks-card" id="over-time">
+    <div class="ks-bar">
+      <h2>Everyone's scores</h2>
+      <div class="ks-seg" role="group" aria-label="What the lines show">
+        <button type="button" class="ks-mode" data-mode="daily" aria-pressed="true">Daily scores</button>
+        <button type="button" class="ks-mode" data-mode="avg" aria-pressed="false">7-puzzle average</button>
+        <button type="button" class="ks-mode" data-mode="run" aria-pressed="false">Total average</button>
+      </div>
+    </div>
+    <p class="ks-hint">Hover to see each day's scores. Click a name in the rankings to highlight that player.</p>
+    <p class="ks-hint" data-mode-note="avg" hidden>Each player's average over their last 7 puzzles. The dark line is the whole group.</p>
+    <p class="ks-hint" data-mode-note="run" hidden>Each player's average of every score so far. The dark line is the whole group.</p>
+    <div class="ks-chart dash-skeleton" data-draw="trend" data-source="trend group"></div>
+  </section>
+
+  <div class="ks-pair">
+    <div class="ks-col">
+      <section class="ks-card" id="head-to-head">
+          <h2>Head to head</h2>
+          <div class="ks-scroll dash-skeleton">
+            <table class="ks-table ks-nums" data-source="h2h" data-row-key="person">
+              <thead><tr><th data-field="person">Player</th><th data-field="Audrey">vs Audrey</th><th data-field="Max">vs Max</th><th data-field="Ranjan">vs Ranjan</th><th data-field="Uzair">vs Uzair</th><th data-field="Yale">vs Yale</th></tr></thead>
+              <tbody data-draw="h2h-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+      <section class="ks-card" id="alike">
+          <h2>Who thinks alike?</h2>
+          <div class="ks-scroll dash-skeleton">
+            <table class="ks-table ks-nums ks-pairs" data-source="alike" data-row-key="pair">
+              <thead><tr><th data-field="rank">#</th><th data-field="pair">Pair</th><th data-field="pct">Same emoji</th><th data-field="days">Days both played</th></tr></thead>
+              <tbody data-draw="alike-body"></tbody>
+            </table>
+          </div>
+        </section>
+    </div>
+
+    <section class="ks-card" id="weekdays">
+        <h2>Best and worst days of the week</h2>
+        <p class="ks-lede ks-small">Scores run highest on <b class="dash-skeleton" data-draw="w-best" data-source="weekday_ends" data-field="weekday" data-row="0">—</b> (<b class="dash-skeleton" data-draw="w-best-avg" data-source="weekday_ends" data-field="average" data-row="0">—</b> on average) and lowest on <b class="dash-skeleton" data-draw="w-worst" data-source="weekday_ends" data-field="weekday" data-row="1">—</b> (<b class="dash-skeleton" data-draw="w-worst-avg" data-source="weekday_ends" data-field="average" data-row="1">—</b>).</p>
+        <div class="ks-wchart dash-skeleton" data-draw="weekday-chart" data-source="weekdays"></div>
+        <h3 class="ks-h3">By player</h3>
+        <div class="ks-scroll dash-skeleton">
+          <table class="ks-table ks-nums ks-wp" data-source="weekday_players" data-row-key="person">
+            <thead><tr><th data-field="person">Player</th><th data-field="best_day">Best day</th><th data-field="best_avg">Avg</th><th data-field="worst_day">Worst day</th><th data-field="worst_avg">Avg</th></tr></thead>
+            <tbody data-draw="weekday-players-body"></tbody>
+          </table>
+        </div>
+      </section>
+  </div>
+
+  <section class="ks-card" id="swings">
+      <h2>Steady or streaky?</h2>
+      <p class="ks-lede ks-small"><b class="dash-skeleton" data-draw="s-steady" data-source="swing_ends" data-field="person" data-row="0">—</b> is the most consistent, typically landing within ±<b class="dash-skeleton" data-draw="s-steady-n" data-source="swing_ends" data-field="swing" data-row="0">—</b> points of their average. <b class="dash-skeleton" data-draw="s-streaky" data-source="swing_ends" data-field="person" data-row="1">—</b> swings the most, ±<b class="dash-skeleton" data-draw="s-streaky-n" data-source="swing_ends" data-field="swing" data-row="1">—</b>.</p>
+      <div class="ks-swchart dash-skeleton" data-draw="swing-chart" data-source="swing trend"></div>
+    </section>
+
+  <section class="ks-card" id="variety">
+      <h2>Emoji variety</h2>
+      <p class="ks-lede ks-vlede"><b class="dash-skeleton" data-draw="v-steady" data-source="variety_ends" data-field="person" data-row="0">—</b> has the steadiest rows, with <b class="dash-skeleton" data-draw="v-steady-avg" data-source="variety_ends" data-field="avg_kinds" data-row="0">—</b> different emojis a day on average. <b class="dash-skeleton" data-draw="v-mixed" data-source="variety_ends" data-field="person" data-row="1">—</b> mixes it up the most, at <b class="dash-skeleton" data-draw="v-mixed-avg" data-source="variety_ends" data-field="avg_kinds" data-row="1">—</b>.</p>
+      <div class="ks-vgrid">
+        <figure class="ks-vcard" data-person="Audrey">
+          <figcaption><span class="ks-dot"></span>Audrey</figcaption>
+          <p class="ks-vstat"><b data-draw="v-avg" data-source="variety" data-field="avg_kinds" data-where="person=Audrey">—</b> different emojis a day</p>
+          <div class="ks-vchart dash-skeleton" data-draw="v-chart" data-source="variety" data-where="person=Audrey"></div>
+          <p class="ks-vline">Steadiest: <span data-draw="v-steadiest" data-source="variety" data-field="steadiest_row" data-where="person=Audrey">—</span></p>
+          <p class="ks-vline">Most mixed: <span data-draw="v-mixedrow" data-source="variety" data-field="mixed_row" data-where="person=Audrey">—</span></p>
+        </figure>
+        <figure class="ks-vcard" data-person="Max">
+          <figcaption><span class="ks-dot"></span>Max</figcaption>
+          <p class="ks-vstat"><b data-draw="v-avg" data-source="variety" data-field="avg_kinds" data-where="person=Max">—</b> different emojis a day</p>
+          <div class="ks-vchart dash-skeleton" data-draw="v-chart" data-source="variety" data-where="person=Max"></div>
+          <p class="ks-vline">Steadiest: <span data-draw="v-steadiest" data-source="variety" data-field="steadiest_row" data-where="person=Max">—</span></p>
+          <p class="ks-vline">Most mixed: <span data-draw="v-mixedrow" data-source="variety" data-field="mixed_row" data-where="person=Max">—</span></p>
+        </figure>
+        <figure class="ks-vcard" data-person="Ranjan">
+          <figcaption><span class="ks-dot"></span>Ranjan</figcaption>
+          <p class="ks-vstat"><b data-draw="v-avg" data-source="variety" data-field="avg_kinds" data-where="person=Ranjan">—</b> different emojis a day</p>
+          <div class="ks-vchart dash-skeleton" data-draw="v-chart" data-source="variety" data-where="person=Ranjan"></div>
+          <p class="ks-vline">Steadiest: <span data-draw="v-steadiest" data-source="variety" data-field="steadiest_row" data-where="person=Ranjan">—</span></p>
+          <p class="ks-vline">Most mixed: <span data-draw="v-mixedrow" data-source="variety" data-field="mixed_row" data-where="person=Ranjan">—</span></p>
+        </figure>
+        <figure class="ks-vcard" data-person="Uzair">
+          <figcaption><span class="ks-dot"></span>Uzair</figcaption>
+          <p class="ks-vstat"><b data-draw="v-avg" data-source="variety" data-field="avg_kinds" data-where="person=Uzair">—</b> different emojis a day</p>
+          <div class="ks-vchart dash-skeleton" data-draw="v-chart" data-source="variety" data-where="person=Uzair"></div>
+          <p class="ks-vline">Steadiest: <span data-draw="v-steadiest" data-source="variety" data-field="steadiest_row" data-where="person=Uzair">—</span></p>
+          <p class="ks-vline">Most mixed: <span data-draw="v-mixedrow" data-source="variety" data-field="mixed_row" data-where="person=Uzair">—</span></p>
+        </figure>
+        <figure class="ks-vcard" data-person="Yale">
+          <figcaption><span class="ks-dot"></span>Yale</figcaption>
+          <p class="ks-vstat"><b data-draw="v-avg" data-source="variety" data-field="avg_kinds" data-where="person=Yale">—</b> different emojis a day</p>
+          <div class="ks-vchart dash-skeleton" data-draw="v-chart" data-source="variety" data-where="person=Yale"></div>
+          <p class="ks-vline">Steadiest: <span data-draw="v-steadiest" data-source="variety" data-field="steadiest_row" data-where="person=Yale">—</span></p>
+          <p class="ks-vline">Most mixed: <span data-draw="v-mixedrow" data-source="variety" data-field="mixed_row" data-where="person=Yale">—</span></p>
+        </figure>
+      </div>
+    </section>
+
+  <section class="ks-card" id="questions">
+      <h2>Which question trips people up?</h2>
+      <p class="ks-lede ks-small">Question <b class="dash-skeleton" data-draw="q-hard" data-source="question_ends" data-field="question" data-row="0">—</b> is the toughest: <b class="dash-skeleton" data-draw="q-hard-pct" data-source="question_ends" data-field="pct" data-row="0">—</b> of its answers are bubbles or blanks. Question <b class="dash-skeleton" data-draw="q-squid" data-source="question_ends" data-field="question" data-row="1">—</b> gets the most lanterns or better, at <b class="dash-skeleton" data-draw="q-squid-pct" data-source="question_ends" data-field="pct" data-row="1">—</b>.</p>
+      <div class="ks-scroll dash-skeleton">
+        <table class="ks-table ks-qt" data-source="questions" data-row-key="question">
+          <thead><tr>
+            <th data-field="question">Question</th>
+            <th data-field="bubbles_or_blank"><span class="ks-emo" aria-hidden="true">🫧⬛</span>Bubbles or blank</th>
+            <th data-field="lantern_or_better"><span class="ks-emo" aria-hidden="true">🏮🌟</span>Lantern or better</th>
+          </tr></thead>
+          <tbody data-draw="questions-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+  <details class="ks-card ks-details" id="every-day">
+    <summary>Every day's scores</summary>
+    <div class="ks-scroll dash-skeleton">
+      <table class="ks-table" data-source="daily" data-row-key="puzzle_number">
+        <thead><tr><th data-field="puzzle_number">Puzzle</th><th data-field="date">Date</th><th data-field="Audrey">Audrey</th><th data-field="Max">Max</th><th data-field="Ranjan">Ranjan</th><th data-field="Uzair">Uzair</th><th data-field="Yale">Yale</th></tr></thead>
+        <tbody data-draw="daily-body"></tbody>
+      </table>
+    </div>
+  </details>
+
+  <details class="ks-card ks-details" id="about">
+    <summary>About this data</summary>
+    <ul>
+      <li>Read from a screen recording of the group chat on Dec 3, 2026. Every score was checked against the video.</li>
+      <li>Only posts starting with “Krillion #” count. Other games in the chat (Noillirk, DailyOrbs, Connections, Spelling Bee) are left out.</li>
+      <li>Nobody posted from Sep 30 to Oct 3 (#77 to #80). The recording starts partway through Sep 29, so #76 may be incomplete.</li>
+      <li>#141: Max hadn't posted yet, and Yale's score was added by hand.</li>
+      <li>Max typed his #131 score, so it has no emoji row.</li>
+      <li>Two joke posts (Uzair's #101 and Audrey's #111) are left out. Both also posted a real score that day.</li>
+      <li>Lucy didn't post a Krillion score in this stretch.</li>
+      <li>A daily win is the top score on a day at least two people played. Ties count for each player.</li>
+    </ul>
+  </details>
+</div>
+
+<script>
+window.KS = window.KS || {};
+KS.players = ['Audrey', 'Max', 'Ranjan', 'Uzair', 'Yale'];
+KS.color = (p) => {
+  const i = KS.players.indexOf(p);
+  return i < 0 || !dash.colors || !dash.colors.length ? 'var(--cds-chart-muted)' : dash.colors[i % dash.colors.length];
+};
+KS.focus = null;
+KS.mode = 'daily';
+KS.fmtDate = d3.utcFormat('%a, %b %-d');
+KS.parse = (s) => new Date(s + 'T00:00:00Z');
+KS.dot = (p) => {
+  const s = document.createElement('span');
+  s.className = 'ks-dot';
+  s.style.setProperty('--sw', KS.color(p));
+  return s;
+};
+KS.errRow = (cols, msg) => {
+  const tr = document.createElement('tr');
+  const td = document.createElement('td');
+  td.colSpan = cols;
+  td.className = 'ks-err';
+  td.textContent = msg;
+  tr.append(td);
+  return tr;
+};
+KS.tipBody = (head, rows, summary) => {
+  const frag = document.createDocumentFragment();
+  const h = document.createElement('div');
+  h.className = 'ks-tip-h';
+  h.textContent = head;
+  frag.append(h);
+  for (const [label, value] of summary || []) {
+    const row = document.createElement('div');
+    row.className = 'ks-tip-s';
+    const l = document.createElement('span');
+    l.textContent = label;
+    const v = document.createElement('b');
+    v.textContent = value;
+    row.append(l, v);
+    frag.append(row);
+  }
+  const sums = frag.querySelectorAll('.ks-tip-s');
+  if (sums.length && rows.length) sums[sums.length - 1].classList.add('is-last');
+  for (const r of rows) {
+    const row = document.createElement('div');
+    row.className = 'ks-tip-r';
+    const nm = document.createElement('span');
+    nm.textContent = r.person;
+    const sc = document.createElement('b');
+    sc.textContent = String(r.score);
+    row.append(KS.dot(r.person), nm, sc);
+    if (r.emojis) {
+      const e = document.createElement('span');
+      e.className = 'ks-tip-e';
+      e.textContent = r.emojis;
+      row.append(e);
+    }
+    frag.append(row);
+  }
+  return frag;
+};
+// Shows a table's loading / error state; returns true when its rows can be drawn.
+KS.tableReady = (el, d, cols, what, wrapSel) => {
+  const wrap = el.closest(wrapSel);
+  if (wrap) wrap.classList.toggle('dash-skeleton', d.status === 'loading');
+  if (d.status === 'ok') return true;
+  el.replaceChildren();
+  if (d.status === 'error') el.append(KS.errRow(cols, `${what} didn’t load.`));
+  return false;
+};
+KS.setFocus = (p) => {
+  KS.focus = KS.focus === p ? null : p;
+  dash.draw('trend');
+  dash.draw('rank-body');
+  dash.draw('calendar');
+};
+</script>
+
+<script>
+dash.calc('standings', {
+  title: 'Rankings',
+  description: 'Each player ranked by average score, with days played, best and worst score, daily wins (the top score among everyone who posted that day, on days with at least two players; ties count for each), longest streak of daily wins in a row (days with fewer than two players are skipped), 🌟 one-in-a-Krillion answers, and symmetric days (the 7-emoji row reads the same forwards and backwards).',
+  inputs: ['scores'],
+  fn: (scores) => {
+    const played = scores.filter((r) => r.score != null);
+    const wins = new Map();
+    for (const [, day] of d3.group(played, (r) => r.puzzle_number)) {
+      if (day.length < 2) continue;
+      const top = d3.max(day, (r) => r.score);
+      for (const r of day) if (r.score === top) wins.set(r.person, (wins.get(r.person) || 0) + 1);
+    }
+    const cur = new Map();
+    const longest = new Map();
+    const days = Array.from(d3.group(played, (r) => r.puzzle_number)).sort((a, b) => a[0] - b[0]);
+    for (const [, day] of days) {
+      if (day.length < 2) continue;
+      const top = d3.max(day, (r) => r.score);
+      const ws = new Set(day.filter((r) => r.score === top).map((r) => r.person));
+      for (const p of new Set([...cur.keys(), ...ws])) {
+        const c = ws.has(p) ? (cur.get(p) || 0) + 1 : 0;
+        cur.set(p, c);
+        if (c > (longest.get(p) || 0)) longest.set(p, c);
+      }
+    }
+    const people = Array.from(new Set(scores.map((r) => r.person)));
+    const rows = people.map((person) => {
+      const mine = played.filter((r) => r.person === person);
+      const v = mine.map((r) => r.score);
+      const any = v.length > 0;
+      const isSymmetric = (s) => {
+        const e = Array.from((s || '').replace(/️/g, ''));
+        return e.length > 1 && e.join('') === e.slice().reverse().join('');
+      };
+      return {
+        person,
+        days: v.length,
+        avg: any ? Math.round(d3.mean(v) * 10) / 10 : null,
+        best: any ? d3.max(v) : null,
+        worst: any ? d3.min(v) : null,
+        wins: any ? (wins.get(person) || 0) : null,
+        streak: any ? (longest.get(person) || 0) : null,
+        stars: any ? d3.sum(mine, (r) => r.glowing_star || 0) : null,
+        symmetric: any ? mine.filter((r) => isSymmetric(r.emojis)).length : null,
+      };
+    }).sort((a, b) => (b.avg ?? -1) - (a.avg ?? -1) || a.person.localeCompare(b.person));
+    rows.forEach((r, i) => { r.rank = r.avg == null ? null : i + 1; });
+    return rows;
+  },
+});
+
+dash.calc('contested', {
+  title: 'Days with two or more players',
+  description: 'Puzzles where at least two people posted a score.',
+  inputs: ['scores'],
+  fn: (scores) => d3.rollups(scores.filter((r) => r.score != null), (v) => v.length, (r) => r.puzzle_number).filter(([, n]) => n >= 2).length,
+});
+
+dash.calc('trend', {
+  title: 'Scores by day',
+  description: "Each player's score per day, with their average over the last 7 puzzles (avg7, given once at least 3 of their scores fall in that window) and their total average so far (run_avg, the mean of every score up to and including that day).",
+  inputs: ['scores'],
+  fn: (scores) => {
+    const played = scores.filter((r) => r.score != null);
+    const out = [];
+    for (const [person, mine] of d3.group(played, (r) => r.person)) {
+      const ordered = mine.slice().sort((a, b) => a.puzzle_number - b.puzzle_number);
+      let sum = 0;
+      ordered.forEach((r, i) => {
+        sum += r.score;
+        const win = ordered.filter((o) => o.puzzle_number <= r.puzzle_number && o.puzzle_number > r.puzzle_number - 7);
+        out.push({
+          puzzle_number: r.puzzle_number,
+          date: r.date,
+          person,
+          score: r.score,
+          avg7: win.length >= 3 ? Math.round(d3.mean(win, (o) => o.score) * 10) / 10 : null,
+          run_avg: Math.round((sum / (i + 1)) * 10) / 10,
+          emojis: r.emojis || '',
+        });
+      });
+    }
+    return out.sort((a, b) => a.puzzle_number - b.puzzle_number || a.person.localeCompare(b.person));
+  },
+});
+
+dash.calc('group', {
+  title: 'Group total and average by day',
+  description: "For each puzzle: how many people posted, the sum of their scores (group total), their mean score (group average), the group average's 7-puzzle average (avg7, the mean of the daily group averages over the last 7 puzzles, given once at least 3 of those days had scores), and the group's total average so far (run_avg, the mean of every score posted up to that day). Blank on days nobody posted.",
+  inputs: ['scores'],
+  fn: (scores) => {
+    const days = Array.from(d3.group(scores, (r) => r.puzzle_number), ([n, day]) => {
+      const v = day.filter((r) => r.score != null).map((r) => r.score);
+      return {
+        puzzle_number: n,
+        date: day[0].date,
+        players: v.length,
+        total: v.length ? d3.sum(v) : null,
+        average: v.length ? Math.round(d3.mean(v) * 10) / 10 : null,
+      };
+    }).sort((a, b) => a.puzzle_number - b.puzzle_number);
+    let sum = 0;
+    let count = 0;
+    for (const r of days) {
+      const win = days.filter((o) => o.average != null && o.puzzle_number <= r.puzzle_number && o.puzzle_number > r.puzzle_number - 7);
+      r.avg7 = r.average != null && win.length >= 3 ? Math.round(d3.mean(win, (o) => o.average) * 10) / 10 : null;
+      if (r.total != null) { sum += r.total; count += r.players; }
+      r.run_avg = r.total != null ? Math.round((sum / count) * 10) / 10 : null;
+    }
+    return days;
+  },
+});
+
+dash.calc('variety', {
+  title: 'Emoji variety per day',
+  description: "For each player: the average number of different emojis in a 7-emoji row, how many days had 1 to 7 different emojis (k1–k7), how many days one emoji filled 4 or more of the 7 spots, and their steadiest and most mixed rows. Scores typed without an emoji row are left out.",
+  inputs: ['scores'],
+  fn: (scores) => {
+    const rows = scores.filter((r) => r.score != null && r.emojis);
+    return Array.from(d3.group(rows, (r) => r.person), ([person, mine]) => {
+      const info = mine.map((r) => {
+        const counts = d3.rollup(Array.from(r.emojis.replace(/️/g, '')), (v) => v.length, (e) => e);
+        return { r, kinds: counts.size, top: d3.max(counts.values()) };
+      });
+      const row = {
+        person,
+        days: mine.length,
+        avg_kinds: Math.round(d3.mean(info, (i) => i.kinds) * 100) / 100,
+        mostly_one: info.filter((i) => i.top >= 4).length,
+      };
+      for (let k = 1; k <= 7; k += 1) row[`k${k}`] = info.filter((i) => i.kinds === k).length;
+      const sorted = info.slice().sort((a, b) => a.kinds - b.kinds || b.top - a.top || a.r.puzzle_number - b.r.puzzle_number);
+      const steady = sorted[0];
+      const mixed = sorted[sorted.length - 1];
+      row.steadiest_puzzle = steady.r.puzzle_number;
+      row.steadiest_row = steady.r.emojis;
+      row.mixed_puzzle = mixed.r.puzzle_number;
+      row.mixed_row = mixed.r.emojis;
+      return row;
+    }).sort((a, b) => a.avg_kinds - b.avg_kinds || a.person.localeCompare(b.person));
+  },
+});
+
+dash.calc('variety_ends', {
+  title: 'Steadiest and most mixed player',
+  description: 'Among players with at least 20 emoji rows, the one with the fewest different emojis per day on average, then the one with the most.',
+  inputs: ['variety'],
+  fn: (variety) => {
+    const v = variety.filter((r) => r.days >= 20);
+    if (!v.length) return [];
+    const a = v[0];
+    const b = v[v.length - 1];
+    return [
+      { end: 'steadiest', person: a.person, avg_kinds: a.avg_kinds },
+      { end: 'most mixed', person: b.person, avg_kinds: b.avg_kinds },
+    ];
+  },
+});
+
+dash.calc('daily', {
+  title: "Every day's scores",
+  description: "One row per puzzle, newest first, with each player's score and emoji row.",
+  inputs: ['scores'],
+  fn: (scores) => Array.from(d3.group(scores, (r) => r.puzzle_number), ([n, day]) => {
+    const row = { puzzle_number: n, date: day[0].date };
+    for (const r of day) {
+      if (r.person === 'Lucy') continue;
+      row[r.person] = r.score == null ? '' : r.emojis ? `${r.score} ${r.emojis}` : `${r.score} (typed in chat)`;
+    }
+    return row;
+  }).sort((a, b) => b.puzzle_number - a.puzzle_number),
+});
+</script>
+
+<script>
+document.querySelectorAll('.ks-mode').forEach((b) => {
+  b.addEventListener('click', () => {
+    KS.mode = b.getAttribute('data-mode');
+    document.querySelectorAll('.ks-mode').forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+    document.querySelectorAll('[data-mode-note]').forEach((p) => { p.hidden = p.getAttribute('data-mode-note') !== KS.mode; });
+    dash.draw('trend');
+  });
+});
+document.querySelectorAll('.ks-vcard').forEach((card) => {
+  const dot = card.querySelector('.ks-dot');
+  if (dot) dot.style.setProperty('--sw', KS.color(card.getAttribute('data-person')));
+});
+// Order the variety cards from steadiest to most mixed.
+dash.onData(() => {
+  const v = dash.data('variety');
+  if (v.status !== 'ok') return;
+  const pos = new Map(v.data.map((r, i) => [r.person, i]));
+  document.querySelectorAll('.ks-vcard').forEach((card) => {
+    card.style.order = String(pos.has(card.getAttribute('data-person')) ? pos.get(card.getAttribute('data-person')) : 99);
+  });
+});
+const ksOpened = new WeakSet();
+window.addEventListener('beforeprint', () => document.querySelectorAll('.ks-details').forEach((d) => { if (!d.open) { ksOpened.add(d); d.open = true; } }));
+window.addEventListener('afterprint', () => document.querySelectorAll('.ks-details').forEach((d) => { if (ksOpened.has(d)) { d.open = false; ksOpened.delete(d); } }));
+</script>
+
+<script>
+const ksLede = (name, id, pick) => dash.draw(name, (el) => {
+  const d = dash.data(id);
+  el.classList.toggle('dash-skeleton', d.status === 'loading');
+  const empty = d.data == null || (Array.isArray(d.data) && !d.data.length);
+  el.textContent = d.status === 'ok' && !empty ? pick(d.data) : '—';
+});
+ksLede('leader', 'standings', (rows) => rows[0].person);
+ksLede('leader-avg', 'standings', (rows) => (rows[0].avg == null ? '—' : rows[0].avg.toFixed(1)));
+ksLede('leader-wins', 'standings', (rows) => String(rows[0].wins ?? '—'));
+ksLede('contested', 'contested', (n) => String(n));
+
+dash.draw('rank-body', (el) => {
+  const d = dash.data('standings');
+  if (!KS.tableReady(el, d, 9, 'The rankings', '.ks-rankwrap')) return;
+  el.replaceChildren(...d.data.map((r) => {
+    const tr = document.createElement('tr');
+    tr.setAttribute('data-key', r.person);
+    const rank = document.createElement('td');
+    rank.textContent = r.rank == null ? '' : String(r.rank);
+    const who = document.createElement('td');
+    const avg = document.createElement('td');
+    avg.className = 'ks-avg';
+    avg.textContent = r.avg == null ? '—' : r.avg.toFixed(1);
+    const counts = [r.best, r.worst, r.wins, r.streak, r.stars, r.symmetric].map((v) => {
+      const td = document.createElement('td');
+      td.className = 'ks-num';
+      td.textContent = v == null ? '—' : String(v);
+      return td;
+    });
+    if (r.days) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'ks-pick';
+      btn.setAttribute('aria-pressed', String(KS.focus === r.person));
+      const label = document.createElement('span');
+      const small = document.createElement('small');
+      small.textContent = `${r.days} ${r.days === 1 ? 'score' : 'scores'}`;
+      label.append(r.person, small);
+      btn.append(KS.dot(r.person), label);
+      btn.addEventListener('click', () => KS.setFocus(r.person));
+      who.append(btn);
+      if (KS.focus === r.person) tr.setAttribute('aria-current', 'true');
+      if (KS.focus && KS.focus !== r.person) tr.className = 'is-dim';
+    } else {
+      const span = document.createElement('span');
+      span.className = 'ks-pick ks-muted';
+      const label = document.createElement('span');
+      const small = document.createElement('small');
+      small.textContent = 'No scores posted';
+      label.append(r.person, small);
+      span.append(KS.dot(r.person), label);
+      who.append(span);
+      tr.className = 'is-dim';
+    }
+    tr.append(rank, who, avg, ...counts);
+    return tr;
+  }));
+});
+
+dash.draw('trend', (el) => {
+  const mode = KS.mode === 'avg' || KS.mode === 'run' ? KS.mode : 'daily';
+  const smooth = mode !== 'daily';
+  const showTotal = false;
+  const d = dash.data('trend');
+  const g = dash.data('group');
+  const st = d.status !== 'ok' ? d.status : g.status;
+  el.classList.toggle('dash-skeleton', st === 'loading');
+  el.replaceChildren();
+  if (st !== 'ok') {
+    if (st === 'error') {
+      const p = document.createElement('p');
+      p.className = 'ks-err';
+      p.textContent = 'The scores didn’t load, so this chart is empty.';
+      el.append(p);
+    }
+    return;
+  }
+  const rows = d.data.map((r) => ({ ...r, t: KS.parse(r.date) }));
+  if (!rows.length) return;
+  const grows = g.data.map((r) => ({ ...r, t: KS.parse(r.date) }));
+  const val = (r) => (mode === 'avg' ? r.avg7 : mode === 'run' ? r.run_avg : r.score);
+  const gVal = (r) => (mode === 'avg' ? r.avg7 : mode === 'run' ? r.run_avg : null);
+  const fmt = d3.format(',');
+  const W = Math.max(280, el.clientWidth || 600);
+  const narrow = W < 520;
+  const H1 = narrow ? 240 : 300;
+  const P2T = H1 + 40;
+  const P2B = P2T + (narrow ? 80 : 100);
+  const bottom = showTotal ? P2B : H1;
+  const H = bottom + 26;
+  const focus = KS.focus;
+  const labels = {
+    daily: "Line chart of each player's daily Krillion score from Sep 29 to Dec 3, 2026.",
+    avg: "Line chart of each player's 7-puzzle average Krillion score from Sep 29 to Dec 3, 2026, with the group's 7-puzzle average as a dark line.",
+    run: "Line chart of each player's total average Krillion score so far, from Sep 29 to Dec 3, 2026, with the group's total average as a dark line.",
+  };
+  const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('viewBox', `0 0 ${W} ${H}`)
+    .attr('role', 'img').attr('aria-label', labels[mode]);
+
+  // scales and y labels (measure the widest label for the left margin)
+  const y = d3.scaleLinear().domain([0, 600]).range([H1, 10]);
+  const yt = d3.range(0, 601, 100);
+  const tMax = Math.max(500, Math.ceil((d3.max(grows, (r) => r.total) || 0) / 500) * 500);
+  const y2 = d3.scaleLinear().domain([0, tMax]).range([P2B, P2T]);
+  const yt2 = [0, tMax / 2, tMax];
+  const gGrid = svg.append('g');
+  const gY = svg.append('g').attr('class', 'ks-axis');
+  const lab1 = gY.append('g').selectAll('text').data(yt).join('text').attr('y', (v) => y(v)).attr('dy', '0.32em').text((v) => fmt(v));
+  const lab2 = showTotal ? gY.append('g').selectAll('text').data(yt2).join('text').attr('y', (v) => y2(v)).attr('dy', '0.32em').text((v) => fmt(v)) : null;
+  const allLab = lab1.nodes().concat(lab2 ? lab2.nodes() : []);
+  const ml = Math.ceil(d3.max(allLab, (n) => n.getComputedTextLength()) || 24) + 10;
+  const mr = 12;
+  lab1.attr('x', ml - 8).attr('text-anchor', 'end');
+  if (lab2) lab2.attr('x', ml - 8).attr('text-anchor', 'end');
+  const x = d3.scaleUtc().domain(d3.extent(rows, (r) => r.t)).range([ml, W - mr]);
+
+  gGrid.selectAll('line.g1').data(yt).join('line').attr('class', 'g1')
+    .attr('x1', ml).attr('x2', W - mr).attr('y1', (v) => y(v)).attr('y2', (v) => y(v))
+    .style('stroke', 'var(--cds-chart-grid)').attr('stroke-width', 1);
+  svg.append('line').attr('x1', ml).attr('x2', W - mr).attr('y1', H1).attr('y2', H1)
+    .style('stroke', 'var(--cds-chart-axis)').attr('stroke-width', 1);
+  if (showTotal) {
+    gGrid.selectAll('line.g2').data(yt2).join('line').attr('class', 'g2')
+      .attr('x1', ml).attr('x2', W - mr).attr('y1', (v) => y2(v)).attr('y2', (v) => y2(v))
+      .style('stroke', 'var(--cds-chart-grid)').attr('stroke-width', 1);
+    svg.append('line').attr('x1', ml).attr('x2', W - mr).attr('y1', P2B).attr('y2', P2B)
+      .style('stroke', 'var(--cds-chart-axis)').attr('stroke-width', 1);
+    svg.append('text').attr('class', 'ks-glabel').attr('x', ml).attr('y', P2T - 12).text('Group total');
+  }
+  const xt = narrow ? x.ticks(d3.utcMonth.every(1)) : x.ticks(d3.utcWeek.every(2));
+  const fx = d3.utcFormat(narrow ? '%b' : '%b %-d');
+  svg.append('g').attr('class', 'ks-axis').selectAll('text').data(xt).join('text')
+    .attr('x', (t) => x(t)).attr('y', bottom + 20)
+    .attr('text-anchor', (t) => (x(t) - ml < 24 ? 'start' : W - mr - x(t) < 24 ? 'end' : 'middle'))
+    .text((t) => fx(t));
+
+  // player lines
+  const byP = d3.group(rows, (r) => r.person);
+  const order = KS.players.filter((p) => byP.has(p));
+  const drawOrder = focus ? [...order.filter((p) => p !== focus), focus] : order;
+  const ink = (p) => (!focus || p === focus ? KS.color(p) : 'var(--cds-chart-muted)');
+  if (mode === 'avg') {
+    const gDots = svg.append('g');
+    for (const p of drawOrder) {
+      gDots.append('g').selectAll('circle').data(byP.get(p)).join('circle')
+        .attr('cx', (r) => x(r.t)).attr('cy', (r) => y(r.score)).attr('r', 2.5)
+        .style('fill', ink(p)).style('opacity', !focus || p === focus ? 0.4 : 0.25);
+    }
+  }
+  const line = d3.line().defined((r) => val(r) != null).x((r) => x(r.t)).y((r) => y(val(r))).curve(d3.curveLinear);
+  const gLines = svg.append('g');
+  for (const p of drawOrder) {
+    const pts = byP.get(p);
+    const on = !focus || p === focus;
+    gLines.append('path').datum(pts).attr('d', line)
+      .style('fill', 'none').style('stroke', ink(p)).attr('stroke-width', 2)
+      .style('opacity', on ? (focus || smooth ? 1 : 0.85) : 0.6)
+      .attr('stroke-linejoin', 'round').attr('stroke-linecap', 'round');
+    if (focus === p && mode === 'daily') {
+      gLines.append('g').selectAll('circle').data(pts).join('circle')
+        .attr('cx', (r) => x(r.t)).attr('cy', (r) => y(r.score)).attr('r', 4)
+        .style('fill', ink(p)).style('stroke', 'var(--color-panel)').attr('stroke-width', 2);
+    }
+    const last = [...pts].reverse().find((r) => val(r) != null);
+    if (last) {
+      gLines.append('circle').attr('cx', x(last.t)).attr('cy', y(val(last))).attr('r', 4)
+        .style('fill', ink(p)).style('stroke', 'var(--color-panel)').attr('stroke-width', 2);
+    }
+  }
+
+  // group line: smoothed group average on the average tabs, group total in the lower panel on the daily tab
+  const gField = showTotal ? 'total' : mode === 'avg' ? 'avg7' : 'run_avg';
+  const gy = showTotal ? y2 : y;
+  const gline = d3.line().defined((r) => r[gField] != null).x((r) => x(r.t)).y((r) => gy(r[gField])).curve(d3.curveLinear);
+  if (smooth) svg.append('path').datum(grows).attr('d', gline)
+    .style('fill', 'none').style('stroke', 'var(--color-fg)').attr('stroke-width', 2)
+    .attr('stroke-linejoin', 'round').attr('stroke-linecap', 'round');
+  const glast = [...grows].reverse().find((r) => r[gField] != null);
+  if (smooth && glast) {
+    svg.append('circle').attr('cx', x(glast.t)).attr('cy', gy(glast[gField])).attr('r', 4)
+      .style('fill', 'var(--color-fg)').style('stroke', 'var(--color-panel)').attr('stroke-width', 2);
+    if (smooth) {
+      svg.append('text').attr('class', 'ks-glabel').attr('x', x(glast.t) - 8).attr('y', gy(glast[gField]) - 10)
+        .attr('text-anchor', 'end').text('Group');
+    }
+  }
+  const gByDate = new Map(grows.map((r) => [r.date, r]));
+
+  // hover
+  const rule = svg.append('line').attr('y1', 10).attr('y2', bottom)
+    .style('stroke', 'var(--cds-chart-reference)').attr('stroke-width', 1).style('opacity', 0);
+  const marker = svg.append('circle').attr('r', 4).style('fill', 'var(--color-fg)')
+    .style('stroke', 'var(--color-panel)').attr('stroke-width', 2).style('opacity', 0);
+  const tip = document.createElement('div');
+  tip.className = 'ks-tip';
+  tip.hidden = true;
+  el.append(tip);
+  const days = Array.from(d3.group(rows, (r) => r.date), ([date, rs]) => ({ date, t: rs[0].t, n: rs[0].puzzle_number, rs }))
+    .sort((a, b) => a.t - b.t);
+  const times = days.map((dd) => +dd.t);
+  const show = (px) => {
+    const day = days[d3.bisectCenter(times, +x.invert(px))];
+    if (!day) return;
+    const cx = x(day.t);
+    rule.attr('x1', cx).attr('x2', cx).style('opacity', 1);
+    const gr = gByDate.get(day.date);
+    const gv = gr && smooth ? gr[gField] : null;
+    marker.attr('cx', cx).attr('cy', gv == null ? 0 : gy(gv)).style('opacity', gv == null ? 0 : 1);
+    let summary = null;
+    if (gr && gr.total != null) {
+      if (mode === 'daily') summary = null;
+      else if (mode === 'avg') summary = [['Group 7-puzzle average', gr.avg7 == null ? '—' : gr.avg7.toFixed(1)]];
+      else summary = [['Group total average', gr.run_avg == null ? '—' : gr.run_avg.toFixed(1)]];
+    }
+    const tipRows = smooth
+      ? day.rs.map((r) => ({ person: r.person, v: val(r), score: val(r) == null ? '—' : val(r).toFixed(1), emojis: `${r.score} ${r.emojis}`.trim() }))
+        .sort((a, b) => (b.v ?? -1) - (a.v ?? -1))
+      : day.rs.slice().sort((a, b) => b.score - a.score);
+    tip.replaceChildren(KS.tipBody(`Krillion #${day.n} · ${KS.fmtDate(day.t)}`, tipRows, summary));
+    tip.hidden = false;
+    const tw = tip.offsetWidth;
+    let left = cx + 14;
+    if (left + tw > W) left = cx - 14 - tw;
+    tip.style.left = `${Math.max(0, left)}px`;
+    tip.style.top = '6px';
+  };
+  svg.append('rect').attr('x', ml).attr('y', 0).attr('width', Math.max(0, W - mr - ml)).attr('height', H)
+    .style('fill', 'transparent').style('cursor', 'crosshair')
+    .on('pointermove', (ev) => show(d3.pointer(ev)[0]))
+    .on('pointerleave', () => { tip.hidden = true; rule.style('opacity', 0); marker.style('opacity', 0); });
+});
+
+ksLede('v-steady', 'variety_ends', (rows) => rows[0].person);
+ksLede('v-steady-avg', 'variety_ends', (rows) => rows[0].avg_kinds.toFixed(2));
+ksLede('v-mixed', 'variety_ends', (rows) => (rows[1] ? rows[1].person : '—'));
+ksLede('v-mixed-avg', 'variety_ends', (rows) => (rows[1] ? rows[1].avg_kinds.toFixed(2) : '—'));
+
+KS.varietyRow = (el) => {
+  const v = dash.data('variety');
+  const card = el.closest('[data-person]');
+  const person = card ? card.getAttribute('data-person') : null;
+  return { v, row: v.status === 'ok' ? v.data.find((r) => r.person === person) : null, person };
+};
+const ksVText = (name, pick) => dash.draw(name, (el) => {
+  const { v, row } = KS.varietyRow(el);
+  el.classList.toggle('dash-skeleton', v.status === 'loading');
+  el.replaceChildren(row ? pick(row) : '—');
+});
+ksVText('v-avg', (r) => r.avg_kinds.toFixed(2));
+const ksRowEl = (emojis, n) => {
+  const frag = document.createDocumentFragment();
+  const s = document.createElement('span');
+  s.className = 'ks-row';
+  s.textContent = emojis;
+  frag.append(s, ` #${n}`);
+  return frag;
+};
+ksVText('v-steadiest', (r) => ksRowEl(r.steadiest_row, r.steadiest_puzzle));
+ksVText('v-mixedrow', (r) => ksRowEl(r.mixed_row, r.mixed_puzzle));
+
+dash.draw('v-chart', (el) => {
+  const { v, row, person } = KS.varietyRow(el);
+  el.classList.toggle('dash-skeleton', v.status === 'loading');
+  el.replaceChildren();
+  if (v.status !== 'ok') {
+    if (v.status === 'error') {
+      const p = document.createElement('p');
+      p.className = 'ks-err';
+      p.textContent = 'This chart didn’t load.';
+      el.append(p);
+    }
+    return;
+  }
+  if (!row) return;
+  const maxK = d3.max(v.data, (o) => d3.max(d3.range(1, 8), (k) => (o[`k${k}`] > 0 ? k : 0))) || 7;
+  const ks = d3.range(1, maxK + 1);
+  const maxShare = d3.max(v.data, (o) => d3.max(ks, (k) => o[`k${k}`] / o.days)) || 1;
+  const W = Math.max(150, el.clientWidth || 200);
+  const H = 124;
+  const TOP = 16;
+  const BOT = 18;
+  const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('viewBox', `0 0 ${W} ${H}`)
+    .attr('role', 'img')
+    .attr('aria-label', `${person}'s days by number of different emojis: ` + ks.map((k) => `${k}: ${row[`k${k}`]} days`).join(', '));
+  const x = d3.scaleBand().domain(ks).range([0, W]).paddingInner(0.2).paddingOuter(0.05);
+  const y = d3.scaleLinear().domain([0, maxShare]).range([H - BOT, TOP]);
+  const bw = Math.min(24, x.bandwidth());
+  const base = y(0);
+  svg.append('line').attr('x1', 0).attr('x2', W).attr('y1', base).attr('y2', base)
+    .style('stroke', 'var(--cds-chart-axis)').attr('stroke-width', 1);
+  const gText = svg.append('g').attr('class', 'ks-axis');
+  const tip = document.createElement('div');
+  tip.className = 'ks-tip';
+  tip.hidden = true;
+  for (const k of ks) {
+    const n = row[`k${k}`];
+    const share = n / row.days;
+    const cx = x(k) + x.bandwidth() / 2;
+    const x0 = cx - bw / 2;
+    const top = y(share);
+    const h = base - top;
+    if (h > 0.5) {
+      const r = Math.min(4, h, bw / 2);
+      svg.append('path')
+        .attr('d', `M${x0},${base}V${top + r}Q${x0},${top} ${x0 + r},${top}H${x0 + bw - r}Q${x0 + bw},${top} ${x0 + bw},${top + r}V${base}Z`)
+        .style('fill', KS.color(person));
+      gText.append('text').attr('x', cx).attr('y', top - 4).attr('text-anchor', 'middle').text(`${Math.round(share * 100)}%`);
+    }
+    gText.append('text').attr('x', cx).attr('y', H - 4).attr('text-anchor', 'middle').text(k);
+    svg.append('rect').attr('x', x(k)).attr('y', 0).attr('width', x.bandwidth()).attr('height', H)
+      .style('fill', 'transparent')
+      .on('pointerenter', () => {
+        tip.textContent = `${k} different emoji${k === 1 ? '' : 's'}: ${n} of ${row.days} days`;
+        tip.hidden = false;
+        const tw = tip.offsetWidth;
+        tip.style.left = `${Math.max(0, Math.min(W - tw, cx - tw / 2))}px`;
+        tip.style.top = `${Math.max(0, top - 44)}px`;
+      })
+      .on('pointerleave', () => { tip.hidden = true; });
+  }
+  tip.style.minWidth = '0';
+  el.append(tip);
+});
+
+dash.draw('daily-body', (el) => {
+  const d = dash.data('daily');
+  if (!KS.tableReady(el, d, 7, "The day-by-day scores", '.ks-scroll')) return;
+  const people = ['Audrey', 'Max', 'Ranjan', 'Uzair', 'Yale'];
+  el.replaceChildren(...d.data.map((r) => {
+    const tr = document.createElement('tr');
+    tr.setAttribute('data-key', String(r.puzzle_number));
+    const n = document.createElement('td');
+    n.textContent = `#${r.puzzle_number}`;
+    const dt = document.createElement('td');
+    dt.textContent = KS.fmtDate(KS.parse(r.date));
+    tr.append(n, dt);
+    for (const p of people) {
+      const td = document.createElement('td');
+      const v = r[p] || '';
+      if (v) {
+        const sp = v.indexOf(' ');
+        const b = document.createElement('b');
+        b.textContent = sp < 0 ? v : v.slice(0, sp);
+        td.append(b);
+        if (sp >= 0) {
+          const e = document.createElement('span');
+          e.className = 'ks-e';
+          e.textContent = v.slice(sp + 1);
+          td.append(' ', e);
+        }
+      }
+      tr.append(td);
+    }
+    return tr;
+  }));
+});
+</script>
+
+<script>
+// ---------- calculations for the extra analyses ----------
+dash.calc('questions', {
+  title: 'Answers by question',
+  description: 'For each of the 7 spots in the emoji row (question 1 to 7): the share of all answers, across every player and day, that were each emoji, in whole percent. bubbles_or_blank adds 🫧 and ⬛; lantern_or_better adds 🏮 and 🌟.',
+  inputs: ['scores'],
+  fn: (scores) => {
+    const kinds = { '🦑': 'squid', '🐟': 'fish', '🏮': 'lantern', '🫧': 'bubbles', '⬛': 'black_square', '🌟': 'glowing_star', '🤡': 'clown' };
+    const tally = d3.range(1, 8).map((q) => ({ question: q, answers: 0, squid: 0, fish: 0, lantern: 0, bubbles: 0, black_square: 0, glowing_star: 0, clown: 0 }));
+    for (const r of scores) {
+      if (r.score == null || !r.emojis) continue;
+      Array.from(r.emojis.replace(/️/g, '')).forEach((e, i) => {
+        if (i < 7 && kinds[e]) { tally[i][kinds[e]] += 1; tally[i].answers += 1; }
+      });
+    }
+    const pct = (n, total) => (total ? Math.round((n / total) * 100) : 0);
+    return tally.map((t) => ({
+      question: t.question,
+      answers: t.answers,
+      squid: pct(t.squid, t.answers),
+      fish: pct(t.fish, t.answers),
+      lantern: pct(t.lantern, t.answers),
+      bubbles: pct(t.bubbles, t.answers),
+      black_square: pct(t.black_square, t.answers),
+      bubbles_or_blank: pct(t.bubbles + t.black_square, t.answers),
+      lantern_or_better: pct(t.lantern + t.glowing_star, t.answers),
+    }));
+  },
+});
+
+dash.calc('question_ends', {
+  title: 'Toughest question and best question',
+  description: 'The question with the largest share of bubbles or blanks, then the question with the largest share of lanterns or better.',
+  inputs: ['questions'],
+  fn: (questions) => {
+    if (!questions.length) return [];
+    const hard = questions.reduce((a, b) => (b.bubbles_or_blank > a.bubbles_or_blank ? b : a));
+    const best = questions.reduce((a, b) => (b.lantern_or_better > a.lantern_or_better ? b : a));
+    return [
+      { end: 'toughest', question: hard.question, pct: hard.bubbles_or_blank },
+      { end: 'most lanterns or better', question: best.question, pct: best.lantern_or_better },
+    ];
+  },
+});
+
+dash.calc('weekdays', {
+  title: 'Average score by day of the week',
+  description: "Average of every score posted for the puzzles on each day of the week, by the puzzle's date.",
+  inputs: ['scores'],
+  fn: (scores) => {
+    const names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const by = d3.group(scores.filter((r) => r.score != null), (r) => (new Date(r.date + 'T00:00:00Z').getUTCDay() + 6) % 7);
+    return names.map((weekday, i) => {
+      const v = (by.get(i) || []).map((r) => r.score);
+      return { weekday, order: i + 1, scores: v.length, average: v.length ? Math.round(d3.mean(v) * 10) / 10 : null };
+    });
+  },
+});
+
+dash.calc('weekday_ends', {
+  title: 'Best and worst day of the week',
+  description: 'The day of the week with the highest average score, then the lowest.',
+  inputs: ['weekdays'],
+  fn: (weekdays) => {
+    const w = weekdays.filter((r) => r.average != null);
+    if (!w.length) return [];
+    const hi = w.reduce((a, b) => (b.average > a.average ? b : a));
+    const lo = w.reduce((a, b) => (b.average < a.average ? b : a));
+    return [
+      { end: 'best', weekday: hi.weekday, average: hi.average },
+      { end: 'worst', weekday: lo.weekday, average: lo.average },
+    ];
+  },
+});
+
+dash.calc('h2h', {
+  title: 'Head to head',
+  description: "Each player's win percentage against each other player, on days both posted: (wins + ties) ÷ days both played, rounded to a whole percent. A tie counts as a win for both players.",
+  inputs: ['scores'],
+  fn: (scores) => {
+    const played = scores.filter((r) => r.score != null);
+    const names = Array.from(new Set(played.map((r) => r.person))).sort();
+    const rec = {};
+    for (const a of names) { rec[a] = {}; for (const b of names) rec[a][b] = [0, 0, 0]; }
+    for (const [, day] of d3.group(played, (r) => r.puzzle_number)) {
+      for (const p of day) for (const q of day) {
+        if (p.person === q.person) continue;
+        rec[p.person][q.person][p.score > q.score ? 0 : p.score < q.score ? 1 : 2] += 1;
+      }
+    }
+    return names.map((a) => {
+      const row = { person: a };
+      for (const b of names) {
+        const [w, l, t] = rec[a][b];
+        row[b] = a === b || w + l + t === 0 ? null : Math.round(((w + t) / (w + l + t)) * 100);
+      }
+      return row;
+    });
+  },
+});
+
+dash.calc('alike', {
+  title: 'Who thinks alike',
+  description: 'Every pair of players with at least 20 emoji rows, ranked by how often they got the same emoji on the same question, on days both posted (percent, one decimal).',
+  inputs: ['scores'],
+  fn: (scores) => {
+    const rows = scores.filter((r) => r.score != null && r.emojis);
+    const counts = d3.rollup(rows, (v) => v.length, (r) => r.person);
+    const names = Array.from(counts).filter(([, n]) => n >= 20).map(([p]) => p).sort();
+    const byDay = d3.group(rows, (r) => r.puzzle_number);
+    const split = (s) => Array.from(s.replace(/\uFE0F/g, ''));
+    const out = [];
+    for (let i = 0; i < names.length; i += 1) {
+      for (let j = i + 1; j < names.length; j += 1) {
+        const a = names[i];
+        const b = names[j];
+        let same = 0;
+        let total = 0;
+        let days = 0;
+        for (const [, day] of byDay) {
+          const ra = day.find((r) => r.person === a);
+          const rb = day.find((r) => r.person === b);
+          if (!ra || !rb) continue;
+          days += 1;
+          const ea = split(ra.emojis);
+          const eb = split(rb.emojis);
+          for (let k = 0; k < 7; k += 1) { total += 1; if (ea[k] === eb[k]) same += 1; }
+        }
+        if (total) out.push({ pair: `${a} & ${b}`, a, b, days, pct: Math.round((same / total) * 1000) / 10 });
+      }
+    }
+    out.sort((x, y) => y.pct - x.pct || x.pair.localeCompare(y.pair));
+    out.forEach((r, i) => { r.rank = i + 1; });
+    return out;
+  },
+});
+
+dash.calc('swing', {
+  title: 'Typical swing',
+  description: "For players with at least 20 scores: their average and their typical swing (the standard deviation of their daily scores), most consistent first.",
+  inputs: ['scores'],
+  fn: (scores) => Array.from(d3.group(scores.filter((r) => r.score != null), (r) => r.person), ([person, mine]) => {
+    const v = mine.map((r) => r.score);
+    const m = d3.mean(v);
+    return { person, days: v.length, avg: Math.round(m * 10) / 10, swing: Math.round(Math.sqrt(d3.mean(v, (s) => (s - m) ** 2))) };
+  }).filter((r) => r.days >= 20).sort((a, b) => a.swing - b.swing),
+});
+
+dash.calc('swing_ends', {
+  title: 'Steadiest and streakiest player',
+  description: 'The player with the smallest typical swing, then the one with the largest.',
+  inputs: ['swing'],
+  fn: (swing) => (swing.length ? [
+    { end: 'steadiest', person: swing[0].person, swing: swing[0].swing },
+    { end: 'streakiest', person: swing[swing.length - 1].person, swing: swing[swing.length - 1].swing },
+  ] : []),
+});
+
+dash.calc('winners', {
+  title: 'Top score each day',
+  description: 'For each puzzle: how many people posted, the top score, and who had it (ties list each player; blank when fewer than two people posted).',
+  inputs: ['scores'],
+  fn: (scores) => Array.from(d3.group(scores, (r) => r.puzzle_number), ([n, day]) => {
+    const played = day.filter((r) => r.score != null);
+    const top = played.length ? d3.max(played, (r) => r.score) : null;
+    return {
+      puzzle_number: n,
+      date: day[0].date,
+      players: played.length,
+      top,
+      winners: played.length >= 2 ? played.filter((r) => r.score === top).map((r) => r.person).sort().join(', ') : '',
+    };
+  }).sort((a, b) => a.puzzle_number - b.puzzle_number),
+});
+
+dash.calc('weekday_players', {
+  title: "Each player's best and worst day of the week",
+  description: "For players with at least 20 scores: their average score on each day of the week (by the puzzle's date), and the days with their highest and lowest average.",
+  inputs: ['scores'],
+  fn: (scores) => {
+    const names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const played = scores.filter((r) => r.score != null);
+    return Array.from(d3.group(played, (r) => r.person), ([person, mine]) => {
+      const row = { person, days: mine.length };
+      const by = d3.group(mine, (r) => (new Date(r.date + 'T00:00:00Z').getUTCDay() + 6) % 7);
+      let best = null;
+      let worst = null;
+      names.forEach((n, i) => {
+        const v = (by.get(i) || []).map((r) => r.score);
+        const avg = v.length ? Math.round(d3.mean(v) * 10) / 10 : null;
+        row[n] = avg;
+        if (avg == null) return;
+        if (!best || avg > best.avg) best = { day: n, avg };
+        if (!worst || avg < worst.avg) worst = { day: n, avg };
+      });
+      row.best_day = best ? best.day : null;
+      row.best_avg = best ? best.avg : null;
+      row.worst_day = worst ? worst.day : null;
+      row.worst_avg = worst ? worst.avg : null;
+      return row;
+    }).filter((r) => r.days >= 20).sort((a, b) => a.person.localeCompare(b.person));
+  },
+});
+</script>
+
+<script>
+// ---------- drawings for the extra analyses ----------
+document.querySelectorAll('.ks-lgd .ks-dot[data-person]').forEach((dot) => dot.style.setProperty('--sw', KS.color(dot.getAttribute('data-person'))));
+
+const ksWord = (name, id, pick) => dash.draw(name, (el) => {
+  const d = dash.data(id);
+  el.classList.toggle('dash-skeleton', d.status === 'loading');
+  const ok = d.status === 'ok' && Array.isArray(d.data) && d.data.length > 0;
+  el.textContent = ok ? pick(d.data) : '—';
+});
+const ksDays = { Mon: 'Mondays', Tue: 'Tuesdays', Wed: 'Wednesdays', Thu: 'Thursdays', Fri: 'Fridays', Sat: 'Saturdays', Sun: 'Sundays' };
+ksWord('q-hard', 'question_ends', (r) => String(r[0].question));
+ksWord('q-hard-pct', 'question_ends', (r) => `${r[0].pct}%`);
+ksWord('q-squid', 'question_ends', (r) => String(r[1].question));
+ksWord('q-squid-pct', 'question_ends', (r) => `${r[1].pct}%`);
+ksWord('w-best', 'weekday_ends', (r) => ksDays[r[0].weekday] || r[0].weekday);
+ksWord('w-best-avg', 'weekday_ends', (r) => r[0].average.toFixed(1));
+ksWord('w-worst', 'weekday_ends', (r) => ksDays[r[1].weekday] || r[1].weekday);
+ksWord('w-worst-avg', 'weekday_ends', (r) => r[1].average.toFixed(1));
+ksWord('s-steady', 'swing_ends', (r) => r[0].person);
+ksWord('s-steady-n', 'swing_ends', (r) => String(r[0].swing));
+ksWord('s-streaky', 'swing_ends', (r) => r[1].person);
+ksWord('s-streaky-n', 'swing_ends', (r) => String(r[1].swing));
+
+const ksFail = (el, d, msg) => {
+  if (d.status === 'error') {
+    const p = document.createElement('p');
+    p.className = 'ks-err';
+    p.textContent = msg;
+    el.append(p);
+  }
+};
+const ksShade = (v, lo, hi) => `color-mix(in oklab, var(--color-fg) ${hi > lo ? Math.round(((v - lo) / (hi - lo)) * 22) + 2 : 0}%, transparent)`;
+
+dash.draw('questions-body', (el) => {
+  const d = dash.data('questions');
+  if (!KS.tableReady(el, d, 3, 'The question breakdown', '.ks-scroll')) return;
+  const max = d3.max(d.data, (r) => Math.max(r.bubbles_or_blank, r.lantern_or_better)) || 1;
+  const cell = (v, tone) => {
+    const td = document.createElement('td');
+    const wrap = document.createElement('div');
+    wrap.className = 'ks-qbar';
+    const track = document.createElement('span');
+    track.className = 'ks-qtrack';
+    const fill = document.createElement('span');
+    fill.className = `ks-qfill ${tone}`;
+    fill.style.width = `${(v / max) * 100}%`;
+    track.append(fill);
+    const label = document.createElement('span');
+    label.className = 'ks-qval';
+    label.textContent = `${v}%`;
+    wrap.append(track, label);
+    td.append(wrap);
+    return td;
+  };
+  el.replaceChildren(...d.data.map((r) => {
+    const tr = document.createElement('tr');
+    tr.setAttribute('data-key', String(r.question));
+    const q = document.createElement('td');
+    q.textContent = `Question ${r.question}`;
+    tr.append(q, cell(r.bubbles_or_blank, 'is-bad'), cell(r.lantern_or_better, 'is-good'));
+    return tr;
+  }));
+});
+
+dash.draw('weekday-chart', (el) => {
+  const d = dash.data('weekdays');
+  el.classList.toggle('dash-skeleton', d.status === 'loading');
+  el.replaceChildren();
+  if (d.status !== 'ok') { ksFail(el, d, 'The weekday averages didn’t load.'); return; }
+  const rows = d.data;
+  const have = rows.filter((r) => r.average != null);
+  if (!have.length) return;
+  const hi = d3.max(have, (r) => r.average);
+  const lo = d3.min(have, (r) => r.average);
+  const W = Math.max(240, el.clientWidth || 360);
+  const H = 210;
+  const TOP = 22;
+  const BOT = 24;
+  const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('viewBox', `0 0 ${W} ${H}`)
+    .attr('role', 'img')
+    .attr('aria-label', 'Average Krillion score by day of the week: ' + have.map((r) => `${r.weekday} ${r.average.toFixed(1)}`).join(', '));
+  const x = d3.scaleBand().domain(rows.map((r) => r.weekday)).range([0, W]).paddingInner(0.3).paddingOuter(0.1);
+  const y = d3.scaleLinear().domain([0, Math.ceil(hi / 100) * 100]).range([H - BOT, TOP]);
+  const bw = Math.min(28, x.bandwidth());
+  const base = y(0);
+  const gT = svg.append('g').attr('class', 'ks-axis');
+  const tip = document.createElement('div');
+  tip.className = 'ks-tip';
+  tip.hidden = true;
+  tip.style.minWidth = '0';
+  for (const r of rows) {
+    const cx = x(r.weekday) + x.bandwidth() / 2;
+    gT.append('text').attr('x', cx).attr('y', H - 6).attr('text-anchor', 'middle').text(r.weekday);
+    if (r.average == null) continue;
+    const top = y(r.average);
+    const x0 = cx - bw / 2;
+    const rr = Math.min(4, base - top, bw / 2);
+    const strong = r.average === hi || r.average === lo;
+    svg.append('path')
+      .attr('d', `M${x0},${base}V${top + rr}Q${x0},${top} ${x0 + rr},${top}H${x0 + bw - rr}Q${x0 + bw},${top} ${x0 + bw},${top + rr}V${base}Z`)
+      .style('fill', strong ? 'var(--color-fg)' : 'var(--cds-chart-muted)');
+    gT.append('text').attr('x', cx).attr('y', top - 6).attr('text-anchor', 'middle').text(Math.round(r.average));
+    svg.append('rect').attr('x', x(r.weekday)).attr('y', 0).attr('width', x.bandwidth()).attr('height', H).style('fill', 'transparent')
+      .on('pointerenter', () => {
+        tip.textContent = `${ksDays[r.weekday]}: ${r.average.toFixed(1)} average from ${r.scores} scores`;
+        tip.hidden = false;
+        const tw = tip.offsetWidth;
+        tip.style.left = `${Math.max(0, Math.min(W - tw, cx - tw / 2))}px`;
+        tip.style.top = `${Math.max(0, top - 48)}px`;
+      })
+      .on('pointerleave', () => { tip.hidden = true; });
+  }
+  svg.append('line').attr('x1', 0).attr('x2', W).attr('y1', base).attr('y2', base).style('stroke', 'var(--cds-chart-axis)').attr('stroke-width', 1);
+  el.append(tip);
+});
+
+dash.draw('h2h-body', (el) => {
+  const d = dash.data('h2h');
+  if (!KS.tableReady(el, d, 6, 'The head-to-head records', '.ks-scroll')) return;
+  const cols = ['Audrey', 'Max', 'Ranjan', 'Uzair', 'Yale'];
+  el.replaceChildren(...d.data.map((r) => {
+    const tr = document.createElement('tr');
+    tr.setAttribute('data-key', r.person);
+    const name = document.createElement('td');
+    name.append(KS.dot(r.person), r.person);
+    tr.append(name);
+    for (const c of cols) {
+      const td = document.createElement('td');
+      const v = r[c];
+      if (v == null) {
+        td.textContent = '—';
+        td.className = 'ks-muted';
+      } else {
+        td.textContent = `${v}%`;
+        if (v > 50) td.className = 'ks-win';
+      }
+      tr.append(td);
+    }
+    return tr;
+  }));
+});
+
+dash.draw('alike-body', (el) => {
+  const d = dash.data('alike');
+  if (!KS.tableReady(el, d, 4, 'The pair ranking', '.ks-scroll')) return;
+  el.replaceChildren(...d.data.map((r) => {
+    const tr = document.createElement('tr');
+    tr.setAttribute('data-key', encodeURIComponent(r.pair));
+    const rank = document.createElement('td');
+    rank.textContent = String(r.rank);
+    const pair = document.createElement('td');
+    pair.append(KS.dot(r.a), KS.dot(r.b), r.pair);
+    const pct = document.createElement('td');
+    pct.className = 'ks-win';
+    pct.textContent = `${r.pct.toFixed(1)}%`;
+    const days = document.createElement('td');
+    days.textContent = String(r.days);
+    tr.append(rank, pair, pct, days);
+    return tr;
+  }));
+});
+
+dash.draw('swing-chart', (el) => {
+  const s = dash.data('swing');
+  const t = dash.data('trend');
+  const loading = s.status === 'loading' || t.status === 'loading';
+  el.classList.toggle('dash-skeleton', loading);
+  el.replaceChildren();
+  if (s.status !== 'ok' || t.status !== 'ok') { ksFail(el, s.status === 'error' ? s : t, 'The score spreads didn’t load.'); return; }
+  const players = s.data;
+  if (!players.length) return;
+  const byP = d3.group(t.data, (r) => r.person);
+  const W = Math.max(280, el.clientWidth || 600);
+  const ROW = 46;
+  const TOP = 6;
+  const AX = 24;
+  const H = TOP + players.length * ROW + AX;
+  const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('viewBox', `0 0 ${W} ${H}`)
+    .attr('role', 'img')
+    .attr('aria-label', "Each player's daily scores as dots on a 0 to 600 scale, with a tick at their average and a band for their typical swing: "
+      + players.map((p) => `${p.person} average ${p.avg}, swing ${p.swing}`).join('; '));
+  const names = svg.append('g').selectAll('text').data(players).join('text').attr('class', 'ks-glabel')
+    .attr('x', 0).attr('y', (p, i) => TOP + i * ROW + ROW / 2).attr('dy', '0.32em').text((p) => p.person);
+  const ml = Math.ceil(d3.max(names.nodes(), (n) => n.getComputedTextLength()) || 50) + 14;
+  const mr = 48;
+  const x = d3.scaleLinear().domain([0, 600]).range([ml, W - mr]);
+  const ticks = d3.range(0, 601, 100);
+  svg.append('g').selectAll('line').data(ticks).join('line')
+    .attr('x1', (v) => x(v)).attr('x2', (v) => x(v)).attr('y1', TOP).attr('y2', H - AX)
+    .style('stroke', 'var(--cds-chart-grid)').attr('stroke-width', 1);
+  svg.append('g').attr('class', 'ks-axis').selectAll('text').data(ticks).join('text')
+    .attr('x', (v) => x(v)).attr('y', H - 6).attr('text-anchor', (v, i) => (i === ticks.length - 1 ? 'end' : 'middle')).text((v) => v);
+  const tip = document.createElement('div');
+  tip.className = 'ks-tip';
+  tip.hidden = true;
+  const ring = svg.append('circle').attr('r', 5).style('fill', 'none').style('stroke', 'var(--color-fg)').attr('stroke-width', 2).style('opacity', 0);
+  const jit = (k) => ((k * 37) % 17) / 16 - 0.5;
+  players.forEach((p, i) => {
+    const cy = TOP + i * ROW + ROW / 2;
+    const color = KS.color(p.person);
+    const lo = Math.max(0, p.avg - p.swing);
+    const hi = Math.min(600, p.avg + p.swing);
+    svg.append('rect').attr('x', x(lo)).attr('y', cy - 15).attr('width', Math.max(0, x(hi) - x(lo))).attr('height', 30).attr('rx', 4)
+      .style('fill', color).style('opacity', 0.14);
+    const pts = (byP.get(p.person) || []).map((r, k) => ({ ...r, cy: cy + jit(k) * 20 }));
+    svg.append('g').selectAll('circle').data(pts).join('circle')
+      .attr('cx', (r) => x(r.score)).attr('cy', (r) => r.cy).attr('r', 3.5)
+      .style('fill', color).style('opacity', 0.6);
+    svg.append('line').attr('x1', x(p.avg)).attr('x2', x(p.avg)).attr('y1', cy - 17).attr('y2', cy + 17)
+      .style('stroke', 'var(--color-fg)').attr('stroke-width', 2);
+    svg.append('text').attr('class', 'ks-glabel').attr('x', W - mr + 8).attr('y', cy).attr('dy', '0.32em').text(`±${p.swing}`);
+    svg.append('rect').attr('x', ml).attr('y', cy - ROW / 2).attr('width', Math.max(0, W - mr - ml)).attr('height', ROW).style('fill', 'transparent')
+      .on('pointermove', (ev) => {
+        const [px] = d3.pointer(ev);
+        const v = x.invert(px);
+        const near = pts.reduce((a, b) => (Math.abs(b.score - v) < Math.abs(a.score - v) ? b : a), pts[0]);
+        if (!near) return;
+        ring.attr('cx', x(near.score)).attr('cy', near.cy).style('opacity', 1);
+        tip.replaceChildren(KS.tipBody(`${p.person} · Krillion #${near.puzzle_number} · ${KS.fmtDate(KS.parse(near.date))}`, [{ person: p.person, score: near.score, emojis: near.emojis }],
+          [['Average', p.avg.toFixed(1)], ['Typical swing', `±${p.swing}`]]));
+        tip.hidden = false;
+        const tw = tip.offsetWidth;
+        let left = x(near.score) + 12;
+        if (left + tw > W) left = x(near.score) - 12 - tw;
+        tip.style.left = `${Math.max(0, left)}px`;
+        tip.style.top = `${Math.max(0, cy + 18)}px`;
+      })
+      .on('pointerleave', () => { tip.hidden = true; ring.style('opacity', 0); });
+  });
+  el.append(tip);
+});
+
+dash.draw('calendar', (el) => {
+  const w = dash.data('winners');
+  const s = dash.data('scores');
+  const loading = w.status === 'loading' || s.status === 'loading';
+  el.classList.toggle('dash-skeleton', loading);
+  el.replaceChildren();
+  if (w.status !== 'ok' || s.status !== 'ok') { ksFail(el, w.status === 'error' ? w : s, 'The daily results didn’t load.'); return; }
+  if (!w.data.length) return;
+  const byDate = new Map(w.data.map((r) => [r.date, r]));
+  const scoresBy = d3.group(s.data.filter((r) => r.score != null), (r) => r.date);
+  const first = KS.parse(w.data[0].date);
+  const last = KS.parse(w.data[w.data.length - 1].date);
+  const weeks = d3.utcMonday.range(d3.utcMonday.floor(first), d3.utcDay.offset(last, 1));
+  const iso = d3.utcFormat('%Y-%m-%d');
+  const wkFmt = d3.utcFormat('%b %-d');
+  const tip = document.createElement('div');
+  tip.className = 'ks-tip';
+  tip.hidden = true;
+  const hide = () => { tip.hidden = true; };
+  for (const wk of weeks) {
+    const lab = document.createElement('span');
+    lab.className = 'ks-wk';
+    lab.textContent = wkFmt(wk);
+    el.append(lab);
+    for (let i = 0; i < 7; i += 1) {
+      const day = d3.utcDay.offset(wk, i);
+      const key = iso(day);
+      const cell = document.createElement('div');
+      cell.className = 'ks-day';
+      const r = byDate.get(key);
+      if (!r) { cell.classList.add('is-out'); el.append(cell); continue; }
+      const ws = r.winners ? r.winners.split(', ') : [];
+      const posted = (scoresBy.get(key) || []).slice().sort((a, b) => b.score - a.score);
+      let label;
+      if (r.players === 0) { cell.classList.add('is-none'); label = 'nobody posted'; }
+      else if (r.players === 1) { cell.style.background = 'var(--cds-chart-muted)'; label = `only ${posted[0] ? posted[0].person : 'one person'} posted`; }
+      else if (ws.length === 1) { cell.style.background = KS.color(ws[0]); label = `top score ${ws[0]}, ${r.top}`; }
+      else {
+        const step = 100 / ws.length;
+        cell.style.background = `linear-gradient(135deg, ${ws.map((p, j) => `${KS.color(p)} ${j * step}% ${(j + 1) * step}%`).join(', ')})`;
+        label = `tie for top score between ${ws.join(' and ')}, ${r.top}`;
+      }
+      if (KS.focus && !ws.includes(KS.focus)) cell.style.opacity = '0.18';
+      cell.tabIndex = 0;
+      cell.setAttribute('role', 'img');
+      cell.setAttribute('aria-label', `Krillion #${r.puzzle_number}, ${KS.fmtDate(day)}: ${label}`);
+      const showTip = () => {
+        tip.replaceChildren(KS.tipBody(`Krillion #${r.puzzle_number} · ${KS.fmtDate(day)}`, posted));
+        tip.hidden = false;
+        const bw = el.clientWidth;
+        const tw = tip.offsetWidth;
+        let left = cell.offsetLeft + cell.offsetWidth + 8;
+        if (left + tw > bw) left = cell.offsetLeft - tw - 8;
+        if (left < 0) left = Math.max(0, bw - tw);
+        tip.style.left = `${left}px`;
+        tip.style.top = `${cell.offsetTop + cell.offsetHeight + 6}px`;
+      };
+      cell.addEventListener('pointerenter', showTip);
+      cell.addEventListener('focus', showTip);
+      cell.addEventListener('pointerleave', hide);
+      cell.addEventListener('blur', hide);
+      el.append(cell);
+    }
+  }
+  el.append(tip);
+});
+
+dash.draw('weekday-players-body', (el) => {
+  const d = dash.data('weekday_players');
+  if (!KS.tableReady(el, d, 5, 'The weekday breakdown', '.ks-scroll')) return;
+  el.replaceChildren(...d.data.map((r) => {
+    const tr = document.createElement('tr');
+    tr.setAttribute('data-key', r.person);
+    const name = document.createElement('td');
+    name.append(KS.dot(r.person), r.person);
+    tr.append(name);
+    for (const v of [ksDays[r.best_day] || '—', r.best_avg == null ? '—' : r.best_avg.toFixed(1), ksDays[r.worst_day] || '—', r.worst_avg == null ? '—' : r.worst_avg.toFixed(1)]) {
+      const td = document.createElement('td');
+      td.textContent = v;
+      tr.append(td);
+    }
+    return tr;
+  }));
+});
+</script>
