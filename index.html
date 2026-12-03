@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Krillion Scoreboard</title>
+<meta name="description" content="Daily Krillion scores from our group chat: rankings, daily winners, streaks, head-to-head and emoji stats.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%A6%91%3C/text%3E%3C/svg%3E">
 <style>
 :root {
   color-scheme: light;
@@ -174,14 +176,14 @@ window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer
 .ks-table.ks-pairs th:first-child, .ks-table.ks-pairs td:first-child { width: 2em; color: var(--cds-text-secondary); }
 .ks-table.ks-pairs th:nth-child(2), .ks-table.ks-pairs td:nth-child(2) { text-align: left; }
 .ks-table.ks-pairs td:nth-child(2) .ks-dot:last-of-type { margin: 0 10px 0 -3px; box-shadow: 0 0 0 2px var(--color-panel); }
-.ks-qt td { vertical-align: middle; }
-.ks-qbar { display: flex; align-items: center; gap: 10px; min-width: 150px; }
-.ks-qtrack { flex: 1 1 auto; height: 8px; border-radius: 4px; background: var(--cds-chart-grid); overflow: hidden; }
-.ks-qfill { display: block; height: 100%; border-radius: 4px; }
-.ks-qfill.is-bad { background: var(--color-bad); }
-.ks-qfill.is-good { background: var(--color-ok); }
-.ks-qval { flex: none; width: 3.2em; text-align: right; font-variant-numeric: tabular-nums; font-weight: var(--cds-font-weight-medium); }
 .ks-col { display: grid; gap: var(--cds-gap-xl); align-content: start; min-width: 0; }
+.ks-qkey { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium); }
+.ks-qk.is-bad, .ks-qv.is-bad { color: var(--color-bad); }
+.ks-qk.is-good, .ks-qv.is-good { color: var(--color-ok); }
+.ks-qgrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; min-height: 96px; }
+.ks-qcol { display: grid; gap: 2px; justify-items: center; padding: 10px 4px 12px; border-radius: var(--cds-radius); background: color-mix(in oklab, var(--color-fg) 4%, transparent); min-width: 0; }
+.ks-qh { font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium); color: var(--cds-text-secondary); margin-bottom: 4px; }
+.ks-qv { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); font-variant-numeric: tabular-nums; }
 details.ks-card { display: block; }
 .ks-details > summary { cursor: pointer; font-weight: var(--cds-font-weight-medium); font-size: var(--cds-font-size-heading); }
 .ks-details[open] > summary { margin-bottom: var(--cds-gap-md); }
@@ -198,7 +200,6 @@ details.ks-card { display: block; }
   <div class="ks-main">
     <section class="ks-card" id="daily-winners">
       <h2>Top score each day</h2>
-      <p class="ks-note">Each square is one puzzle, colored by who had the top score. Split squares are ties. Hover for everyone's scores, or click a name in the rankings to pick out their wins.</p>
       <div class="ks-calrow">
         <div class="ks-calwrap" data-source="winners">
           <ul class="ks-keys" aria-label="Key">
@@ -328,17 +329,9 @@ details.ks-card { display: block; }
 
   <section class="ks-card" id="questions">
       <h2>Which question trips people up?</h2>
-      <p class="ks-lede ks-small">Question <b class="dash-skeleton" data-draw="q-hard" data-source="question_ends" data-field="question" data-row="0">—</b> is the toughest: <b class="dash-skeleton" data-draw="q-hard-pct" data-source="question_ends" data-field="pct" data-row="0">—</b> of its answers are bubbles or blanks. Question <b class="dash-skeleton" data-draw="q-squid" data-source="question_ends" data-field="question" data-row="1">—</b> gets the most lanterns or better, at <b class="dash-skeleton" data-draw="q-squid-pct" data-source="question_ends" data-field="pct" data-row="1">—</b>.</p>
-      <div class="ks-scroll dash-skeleton">
-        <table class="ks-table ks-qt" data-source="questions" data-row-key="question">
-          <thead><tr>
-            <th data-field="question">Question</th>
-            <th data-field="bubbles_or_blank"><span class="ks-emo" aria-hidden="true">🫧⬛</span>Bubbles or blank</th>
-            <th data-field="lantern_or_better"><span class="ks-emo" aria-hidden="true">🏮🌟</span>Lantern or better</th>
-          </tr></thead>
-          <tbody data-draw="questions-body"></tbody>
-        </table>
-      </div>
+      <p class="ks-lede ks-small">Question <b class="dash-skeleton" data-draw="q-hard" data-source="question_ends" data-field="question" data-row="0">—</b> is the toughest: <b class="dash-skeleton" data-draw="q-hard-pct" data-source="question_ends" data-field="pct" data-row="0">—</b> of its answers are bubbles or blanks. Question <b class="dash-skeleton" data-draw="q-squid" data-source="question_ends" data-field="question" data-row="1">—</b> gets the most squids or better, at <b class="dash-skeleton" data-draw="q-squid-pct" data-source="question_ends" data-field="pct" data-row="1">—</b>.</p>
+      <div class="ks-qkey"><span class="ks-qk is-bad"><span aria-hidden="true">🫧⬛</span> Bubbles or blank</span><span class="ks-qk is-good"><span aria-hidden="true">🦑🏮🌟</span> Squid or better</span></div>
+    <div class="ks-qgrid dash-skeleton" data-draw="questions-grid" data-source="questions"></div>
     </section>
 
   <details class="ks-card ks-details" id="every-day">
@@ -1010,7 +1003,7 @@ dash.draw('daily-body', (el) => {
 // ---------- calculations for the extra analyses ----------
 dash.calc('questions', {
   title: 'Answers by question',
-  description: 'For each of the 7 spots in the emoji row (question 1 to 7): the share of all answers, across every player and day, that were each emoji, in whole percent. bubbles_or_blank adds 🫧 and ⬛; lantern_or_better adds 🏮 and 🌟.',
+  description: 'For each of the 7 spots in the emoji row (question 1 to 7): the share of all answers, across every player and day, that were each emoji, in whole percent. bubbles_or_blank adds 🫧 and ⬛; squid_or_better adds 🦑, 🏮 and 🌟.',
   inputs: ['scores'],
   fn: (scores) => {
     const kinds = { '🦑': 'squid', '🐟': 'fish', '🏮': 'lantern', '🫧': 'bubbles', '⬛': 'black_square', '🌟': 'glowing_star', '🤡': 'clown' };
@@ -1031,22 +1024,22 @@ dash.calc('questions', {
       bubbles: pct(t.bubbles, t.answers),
       black_square: pct(t.black_square, t.answers),
       bubbles_or_blank: pct(t.bubbles + t.black_square, t.answers),
-      lantern_or_better: pct(t.lantern + t.glowing_star, t.answers),
+      squid_or_better: pct(t.squid + t.lantern + t.glowing_star, t.answers),
     }));
   },
 });
 
 dash.calc('question_ends', {
   title: 'Toughest question and best question',
-  description: 'The question with the largest share of bubbles or blanks, then the question with the largest share of lanterns or better.',
+  description: 'The question with the largest share of bubbles or blanks, then the question with the largest share of squids or better.',
   inputs: ['questions'],
   fn: (questions) => {
     if (!questions.length) return [];
     const hard = questions.reduce((a, b) => (b.bubbles_or_blank > a.bubbles_or_blank ? b : a));
-    const best = questions.reduce((a, b) => (b.lantern_or_better > a.lantern_or_better ? b : a));
+    const best = questions.reduce((a, b) => (b.squid_or_better > a.squid_or_better ? b : a));
     return [
       { end: 'toughest', question: hard.question, pct: hard.bubbles_or_blank },
-      { end: 'most lanterns or better', question: best.question, pct: best.lantern_or_better },
+      { end: 'most squids or better', question: best.question, pct: best.squid_or_better },
     ];
   },
 });
@@ -1245,35 +1238,34 @@ const ksFail = (el, d, msg) => {
 };
 const ksShade = (v, lo, hi) => `color-mix(in oklab, var(--color-fg) ${hi > lo ? Math.round(((v - lo) / (hi - lo)) * 22) + 2 : 0}%, transparent)`;
 
-dash.draw('questions-body', (el) => {
+dash.draw('questions-grid', (el) => {
   const d = dash.data('questions');
-  if (!KS.tableReady(el, d, 3, 'The question breakdown', '.ks-scroll')) return;
-  const max = d3.max(d.data, (r) => Math.max(r.bubbles_or_blank, r.lantern_or_better)) || 1;
-  const cell = (v, tone) => {
-    const td = document.createElement('td');
-    const wrap = document.createElement('div');
-    wrap.className = 'ks-qbar';
-    const track = document.createElement('span');
-    track.className = 'ks-qtrack';
-    const fill = document.createElement('span');
-    fill.className = `ks-qfill ${tone}`;
-    fill.style.width = `${(v / max) * 100}%`;
-    track.append(fill);
-    const label = document.createElement('span');
-    label.className = 'ks-qval';
-    label.textContent = `${v}%`;
-    wrap.append(track, label);
-    td.append(wrap);
-    return td;
-  };
-  el.replaceChildren(...d.data.map((r) => {
-    const tr = document.createElement('tr');
-    tr.setAttribute('data-key', String(r.question));
-    const q = document.createElement('td');
-    q.textContent = `Question ${r.question}`;
-    tr.append(q, cell(r.bubbles_or_blank, 'is-bad'), cell(r.lantern_or_better, 'is-good'));
-    return tr;
-  }));
+  el.classList.toggle('dash-skeleton', d.status === 'loading');
+  el.replaceChildren();
+  if (d.status !== 'ok') { ksFail(el, d, 'The question breakdown didn’t load.'); return; }
+  for (const r of d.data) {
+    const col = document.createElement('div');
+    col.className = 'ks-qcol';
+    col.setAttribute('role', 'group');
+    col.setAttribute('aria-label', `Question ${r.question}: ${r.bubbles_or_blank}% bubbles or blank, ${r.squid_or_better}% squid or better`);
+    const h = document.createElement('div');
+    h.className = 'ks-qh';
+    h.textContent = `Q${r.question}`;
+    const bad = document.createElement('div');
+    bad.className = 'ks-qv is-bad';
+    bad.textContent = `${r.bubbles_or_blank}%`;
+    bad.setAttribute('data-source', 'questions');
+    bad.setAttribute('data-field', 'bubbles_or_blank');
+    bad.setAttribute('data-where', `question=${r.question}`);
+    const good = document.createElement('div');
+    good.className = 'ks-qv is-good';
+    good.textContent = `${r.squid_or_better}%`;
+    good.setAttribute('data-source', 'questions');
+    good.setAttribute('data-field', 'squid_or_better');
+    good.setAttribute('data-where', `question=${r.question}`);
+    col.append(h, bad, good);
+    el.append(col);
+  }
 });
 
 dash.draw('weekday-chart', (el) => {
